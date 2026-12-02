@@ -1,37 +1,70 @@
-# Implementation Plan: 计算机学院 7 楼会议室预定
+﻿# Implementation Plan: 计算机学院 7 楼会议室预定
 
-**Branch**: `001-book-floor7-rooms` | **Date**: 2026-11-09 | **Spec**: [spec.md](./spec.md)
-**Input**: Feature specification from `/specs/001-book-floor7-rooms/spec.md`
+**Branch**: `001-book-floor7-rooms` | **Date**: 2026-12-02 | **Spec**: [docs/需求规格说明书.md](../../docs/需求规格说明书.md)  
+**Input**: 冻结说明书 1.1。`spec.md` 只是入口，不另含规则。
 
 ## Summary
 
-为计算机学院 7 楼提供预定、查看签到码、现场签到、超时释放和取消。预约者通过浏览器登录后选择空闲会议室；现场终端用学号、工号或校园卡号加上签到码完成签到。采用单个 Python Web 进程、SQLite 和服务器渲染页面，便于课程演示，不引入独立前端工程。
+一周半内做出可点击原型。教师和学生管理员用微信小程序，学院管理员用网页，两边共用一个后端。本期真接口只做登录、教室清单和预约冲突；扫码签到、取消释放、违约、黑名单、申诉和管理员操作先在界面里用本地数据演示。业务规则仍以说明书为准，本地演示不得另造一套规则。
 
 ## Technical Context
 
-**Language/Version**: Python 3.11  
-**Primary Dependencies**: FastAPI, Jinja2, SQLAlchemy 2, Uvicorn, itsdangerous（会话签名）  
-**Storage**: SQLite 文件数据库  
-**Testing**: 规格未要求自动化测试；验收按 `quickstart.md` 的人工场景执行  
-**Target Platform**: 本机 Windows 或 Linux 上的浏览器  
-**Project Type**: web-service（服务器渲染的 Web 应用）  
-**Performance Goals**: 预定提交后立即得到成功或拒绝；超时释放在开始后 15 分钟起的 1 分钟内完成  
-**Constraints**: 只覆盖 7 楼；密码只用于登录；签到码只返回给借用者；签到不要求第二个人刷卡；时段按半开区间 `[开始, 结束)` 判断重叠  
-**Scale/Scope**: 数十间会议室、数百个账号、4 条用户故事
+**Language/Version**: 后端 Python 3.11；小程序使用微信原生小程序；管理端 Vue 3  
+**Primary Dependencies**: FastAPI、SQLite、微信开发者工具、Vite  
+**Storage**: SQLite 单文件。本期只建账号、教室、预约三张表  
+**Testing**: 本期以 quickstart 的点击路径验收。自动化测试不作为这一周半的交付  
+**Target Platform**: 微信开发者工具中的小程序模拟器，管理端用本机浏览器  
+**Project Type**: 小程序 + 管理网页 + HTTP API  
+**Performance Goals**: 预约提交后立即返回成功或已占用；同一重叠时段不得有两条成功预约  
+**Constraints**: 只做 7 楼；登录必须留可替换接口；不实现签到码、定位签到和校园卡；界面不另写视觉规范  
+**Scale/Scope**: 5 名开发者，一周半。真数据路径 3 条，可点击模块共 7 块
 
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-- **I. 范围仅限 7 楼**: 会议室数据固定为 7 楼，接口不接受其他楼层。通过。
-- **II. 身份与口令分离**: 登录校验工号或学号加密码。签到接口不接收密码，只接收身份号码或校园卡号加签到码。通过。
-- **III. 签到码仅借用者可见**: 预定详情只在当前用户是借用者且预定仍有效时包含签到码。通过。
-- **IV. 签到成功只认借用者本人**: 服务端同时比对借用者身份与签到码，不统计刷卡人数。通过。
-- **V. 超时从开始时刻起算**: 后台每 30 秒扫描 `start_at + 15 分钟 <= now` 且状态仍为未签到的预定并释放。通过。
-- **范围与数据边界**: 不实现注册、审批、房间档案维护和预计人数校验。取消仅允许未签到的本人预定。通过。
-- **规格驱动**: 本计划不改变 `spec.md` 中的业务规则。通过。
+对照宪法 2.0.0：
 
-Phase 1 设计之后复核：数据模型、接口和释放任务均未放宽上述门禁。通过。
+- **只做 7 楼**: 教室数据只用说明书第 6.2 节。占位房间不可预约。通过。
+- **登录只经统一身份接口**: 小程序登录调用唯一适配器。本期适配器查本地账号。管理端单独登录。通过。
+- **门锁密码仅借用者可见**: 本期真接口不返回门锁密码。原型里的密码只放在「我的预约」本地数据。通过。
+- **签到只认门口二维码**: 原型里的扫码页不得加入定位或签到码。通过。
+- **超时与违约按说明书**: 本期不把本地演示计数当作正式账本。正式次数留到下一阶段的每日 0 点结算。通过。
+
+Phase 1 之后复核：数据模型和接口没有把签到码、定位或普通学生申请加回来。通过。
+
+## 本期范围
+
+### 真接口
+
+| 能力 | 客户端 |
+| --- | --- |
+| 统一身份账号登录（本地密码） | 小程序 |
+| 教室列表：类型、人数、是否可约 | 小程序 |
+| 提交预约；重叠或并发时只有一条成功 | 小程序 |
+| 查看自己的预约 | 小程序 |
+
+### 只做可点击
+
+小程序：取消、门锁密码、扫码签到、违约次数、黑名单、申诉。  
+管理网页：登录、全部预约与强制释放、申诉、账号与学期清零、教室密码。  
+这些页面用本地数据切换状态，文案和结果必须与说明书一致。
+
+### 不做
+
+微信推送、每周重复、普通学生端、增删教室、学校统一身份认证的真实对接、每天 0 点结算、视觉规范。
+
+## 界面模块
+
+小程序底部三个标签，教师和学生管理员共用。学生未被指定为学生管理员时，登录后不能进入预约。
+
+| 标签 | 内容 | 数据 |
+| --- | --- | --- |
+| 教室 | 开放教室、类型、人数、占用格上的姓名手机号和原因、提交预约。面试厅与 7117 可见但不可选 | 真接口 |
+| 预约 | 我的预约、取消、门锁密码、进入扫码 | 列表真接口；取消、密码、扫码为本地演示 |
+| 我的 | 手机号、违约次数、黑名单、申诉 | 本地演示 |
+
+管理网页左侧四项：预约、申诉、账号、教室。账号页包含开通停用、重置密码、指定学生管理员和学期清零。教室页只能改密码和查看类型人数。
 
 ## Project Structure
 
@@ -45,41 +78,50 @@ specs/001-book-floor7-rooms/
 ├── quickstart.md
 ├── contracts/
 │   └── http-api.md
-└── tasks.md
+└── spec.md
 ```
 
 ### Source Code (repository root)
 
 ```text
-src/
-├── main.py
-├── db.py
-├── models/
-│   ├── account.py
-│   ├── room.py
-│   └── reservation.py
-├── services/
-│   ├── auth.py
-│   ├── booking.py
-│   ├── checkin.py
-│   └── release.py
-├── api/
-│   └── routes.py
-└── web/
-    └── pages.py
-templates/
-├── login.html
-├── rooms.html
-├── reservations.html
-├── reservation_detail.html
-└── checkin.html
-static/
-data/
-└── app.db
+server/                  # FastAPI，本期真接口
+├── app/
+│   ├── main.py
+│   ├── auth.py          # 可替换的登录适配器
+│   ├── rooms.py
+│   └── reservations.py
+└── data/
+    └── app.db           # 不提交到 Git
+
+miniprogram/             # 微信原生小程序
+├── pages/
+│   ├── rooms/
+│   ├── reservations/
+│   └── me/
+└── app.json             # tabBar：教室、预约、我的
+
+admin/                   # Vue 3 管理网页
+└── src/views/
+    ├── reservations/
+    ├── appeals/
+    ├── accounts/
+    └── rooms/
 ```
 
-**Structure Decision**: 使用单个 Python 项目。页面由服务端渲染，预定、签到和释放规则放在 `src/services/`，避免把业务规则散落到模板里。
+**Structure Decision**: 三个目录对应三个可分工的端。小程序不放管理功能，管理网页不放预约提交。后端只服务本期真接口。
+
+## 小组分工
+
+五个人按模块领，不按单个按钮拆开。组长调整人选即可。
+
+| 模块 | 目录 | 本期完成的样子 |
+| --- | --- | --- |
+| 后端登录、教室、预约冲突 | `server/` | quickstart 里的真接口路径能走通 |
+| 小程序「教室」 | `miniprogram/pages/rooms/` | 接真接口，占位房间不可选 |
+| 小程序「预约」和扫码页 | `miniprogram/pages/reservations/` | 列表接真接口，其余本地演示 |
+| 小程序「我的」 | `miniprogram/pages/me/` | 本地演示违约、黑名单、申诉 |
+| 管理网页 | `admin/` | 四个侧栏都可点击，数据在浏览器本地 |
 
 ## Complexity Tracking
 
-无宪法违规，不填写豁免。
+三个工程是因为说明书规定了两种客户端。合成一个网站会做不成小程序底部导航，也不符合「管理员只用网页」。
