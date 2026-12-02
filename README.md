@@ -13,6 +13,7 @@
 | [specs/001-book-floor7-rooms/quickstart.md](specs/001-book-floor7-rooms/quickstart.md) | 演示时怎么点 |
 | [specs/001-book-floor7-rooms/contracts/http-api.md](specs/001-book-floor7-rooms/contracts/http-api.md) | 本期真接口 |
 | [docs/原型界面说明.md](docs/原型界面说明.md) | 每一页的样子、文案和演示数据。照着做界面 |
+| [docs/用户流程.md](docs/用户流程.md) | 登录、预约、签到、申诉和管理员怎么走，失败停在哪 |
 
 `specs/001-book-floor7-rooms/` 是规格目录的名字，不是 Git 分支名。
 
