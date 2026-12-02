@@ -11,7 +11,7 @@
 | [docs/需求规格说明书.md](docs/需求规格说明书.md) | 需求。改规则只改这里，由组长合并 |
 | [specs/001-book-floor7-rooms/plan.md](specs/001-book-floor7-rooms/plan.md) | 本期范围、界面模块、分工 |
 | [specs/001-book-floor7-rooms/quickstart.md](specs/001-book-floor7-rooms/quickstart.md) | 演示时怎么点 |
-| [specs/001-book-floor7-rooms/contracts/http-api.md](specs/001-book-floor7-rooms/contracts/http-api.md) | 本期真接口 |
+| [specs/001-book-floor7-rooms/contracts/http-api.md](specs/001-book-floor7-rooms/contracts/http-api.md) | 本期真接口。基址 `http://127.0.0.1:8000`，字段名以这一份为准 |
 | [docs/原型界面说明.md](docs/原型界面说明.md) | 每一页的样子、文案和演示数据。照着做界面 |
 | [docs/用户流程.md](docs/用户流程.md) | 登录、预约、签到、申诉和管理员怎么走，失败停在哪 |
 
