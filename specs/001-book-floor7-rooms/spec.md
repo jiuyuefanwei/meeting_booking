@@ -1,6 +1,6 @@
 # Feature Specification: 计算机学院 7 楼会议室预定
 
-**Feature Branch**: `001-book-floor7-rooms`  
+**Feature Branch**: `main`  
 **Created**: 2026-11-09  
 **Status**: Frozen  
 **Amended**: 2026-12-02  

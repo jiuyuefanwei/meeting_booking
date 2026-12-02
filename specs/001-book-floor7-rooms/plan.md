@@ -1,6 +1,6 @@
 ﻿# Implementation Plan: 计算机学院 7 楼会议室预定
 
-**Branch**: `001-book-floor7-rooms` | **Date**: 2026-12-02 | **Spec**: [docs/需求规格说明书.md](../../docs/需求规格说明书.md)  
+**Branch**: `main` | **Date**: 2026-12-02 | **Spec**: [docs/需求规格说明书.md](../../docs/需求规格说明书.md)  
 **Input**: 冻结说明书 1.1。`spec.md` 只是入口，不另含规则。
 
 ## Summary
