@@ -1,0 +1,170 @@
+page {
+  height: 100%;
+  background: #f4f7f7;
+}
+
+.screen {
+  height: 100%;
+  padding: 8px 16px 0;
+  box-sizing: border-box;
+  background: #f4f7f7;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.list-scroll {
+  flex: 1;
+  height: 0;
+}
+
+.hello {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.sub {
+  margin-top: 4px;
+  font-size: 14px;
+  color: #667085;
+}
+
+.back {
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.list:last-child {
+  margin-bottom: 16px;
+}
+
+.list {
+  margin-top: 8px;
+  background: #ffffff;
+  border-radius: 16px;
+  min-height: 72px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+}
+
+.thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: #d6e6e8;
+  flex: none;
+}
+
+.meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.muted {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #667085;
+}
+
+.busy {
+  font-size: 13px;
+  font-weight: 600;
+  color: #3e7c86;
+}
+
+.empty {
+  margin-top: 16px;
+}
+
+.hint {
+  color: #667085;
+  font-size: 14px;
+}
+
+.sheet {
+  margin-top: 8px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 4px 16px;
+}
+
+.line {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #e6e6e6;
+  font-size: 15px;
+}
+
+.line:first-child {
+  border-top: none;
+}
+
+.k {
+  color: #667085;
+}
+
+.btn {
+  margin-top: 14px;
+  height: 56px;
+  border-radius: 28px;
+  background: #005767;
+  color: #ffffff;
+  text-align: center;
+  line-height: 56px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.btn.ghost {
+  background: #ffffff;
+  color: #005767;
+  border: 1px solid #d5e0e2;
+  line-height: 54px;
+}
+
+.password {
+  margin-top: 12px;
+  font-size: 20px;
+  font-weight: 600;
+  color: #005767;
+  text-align: center;
+}
+
+.mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(26, 26, 26, 0.28);
+  display: flex;
+  align-items: center;
+  padding: 20px 16px;
+  box-sizing: border-box;
+}
+
+.dialog {
+  width: 100%;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.error {
+  margin-top: 12px;
+  color: #b42318;
+  font-size: 14px;
+}

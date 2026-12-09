@@ -1,0 +1,59 @@
+<view class="screen" wx:if="{{mode === 'list'}}">
+  <view class="status-gap" style="height: {{statusBarHeight}}px"></view>
+  <view class="hello">预约</view>
+  <view class="sub">{{owner}}的借用</view>
+  <scroll-view class="list-scroll" scroll-y>
+  <view class="hint empty" wx:if="{{items.length === 0 && !error}}">还没有预约</view>
+  <view class="list" wx:for="{{items}}" wx:key="id" data-id="{{item.id}}" bindtap="openDetail">
+    <image class="thumb" src="{{item.photo}}" mode="aspectFill" />
+    <view class="meta">
+      <view class="name">{{item.room}}</view>
+      <view class="muted">{{item.rangeText}}</view>
+    </view>
+    <view class="busy">{{item.status}}</view>
+  </view>
+  <view class="error" wx:if="{{error}}">{{error}}</view>
+  </scroll-view>
+</view>
+
+<view class="screen" wx:if="{{mode === 'detail'}}">
+  <view class="status-gap" style="height: {{statusBarHeight}}px"></view>
+  <scroll-view class="list-scroll" scroll-y>
+  <view class="back" bindtap="backToList">‹ 返回</view>
+  <block wx:for="{{items}}" wx:key="id">
+    <view class="sheet" wx:if="{{item.id === currentId}}">
+      <view class="line"><text class="k">教室</text><text>{{item.room}}</text></view>
+      <view class="line"><text class="k">开始</text><text>{{item.startText}}</text></view>
+      <view class="line"><text class="k">结束</text><text>{{item.endText}}</text></view>
+      <view class="line"><text class="k">借用原因</text><text>{{item.reason}}</text></view>
+      <view class="line"><text class="k">状态</text><text>{{item.status}}</text></view>
+    </view>
+  </block>
+  <view class="btn ghost" bindtap="togglePassword">查看门锁密码</view>
+  <view class="password" wx:if="{{showPassword}}">{{doorPassword}}</view>
+  <block wx:for="{{items}}" wx:key="id">
+    <block wx:if="{{item.id === currentId && item.status === '未签到'}}">
+      <view class="btn ghost" bindtap="askCancel">取消预约</view>
+      <view class="btn" bindtap="openScan">扫码签到</view>
+    </block>
+    <view class="hint" wx:if="{{item.id === currentId && item.status === '使用中'}}">已签到，占用到结束时间</view>
+  </block>
+  </scroll-view>
+  <view class="mask" wx:if="{{askCancel}}" bindtap="dismissCancel">
+    <view class="dialog" catchtap="noop">
+      <view class="hello">确定取消？</view>
+      <view class="btn" bindtap="confirmCancel">确定</view>
+    </view>
+  </view>
+</view>
+
+<view class="screen" wx:if="{{mode === 'scan'}}">
+  <view class="status-gap" style="height: {{statusBarHeight}}px"></view>
+  <scroll-view class="list-scroll" scroll-y>
+  <view class="back" bindtap="backToDetail">‹ 返回</view>
+  <view class="hello">扫码签到</view>
+  <view class="sub">演示时点选扫到的房间</view>
+  <view class="btn ghost" wx:for="{{scanRooms}}" wx:key="*this" data-room="{{item}}" bindtap="pickRoom">{{item}}</view>
+  <view class="error" wx:if="{{error}}">{{error}}</view>
+  </scroll-view>
+</view>

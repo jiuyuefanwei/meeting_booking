@@ -1,0 +1,15 @@
+{
+  "miniprogramRoot": "./",
+  "projectname": "meeting-booking",
+  "description": "计算机学院7楼会议室预约演示",
+  "appid": "touristappid",
+  "compileType": "miniprogram",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": false
+  },
+  "condition": {}
+}

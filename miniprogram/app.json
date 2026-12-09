@@ -1,0 +1,36 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/rooms/rooms",
+    "pages/reservations/reservations",
+    "pages/me/me"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "7楼会议室",
+    "navigationStyle": "custom",
+    "backgroundColor": "#F4F7F7"
+  },
+  "tabBar": {
+    "color": "#8A8A8A",
+    "selectedColor": "#005767",
+    "backgroundColor": "#FFFFFF",
+    "list": [
+      {
+        "pagePath": "pages/rooms/rooms",
+        "text": "空间预约"
+      },
+      {
+        "pagePath": "pages/reservations/reservations",
+        "text": "预约记录"
+      },
+      {
+        "pagePath": "pages/me/me",
+        "text": "我的"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

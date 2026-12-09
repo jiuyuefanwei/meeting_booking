@@ -1,0 +1,95 @@
+page {
+  background: #F4F7F7;
+  color: #1A1A1A;
+  font-size: 16px;
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.page {
+  background: #F4F7F7;
+  color: #1A1A1A;
+  min-height: 100%;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.card {
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.primary {
+  color: #005767;
+}
+
+.muted {
+  color: #667085;
+}
+
+.error {
+  color: #B42318;
+  font-size: 14px;
+}
+
+.disabled {
+  color: #8A8A8A;
+}
+
+.slot-busy {
+  background: #D6E6E8;
+  color: #1A1A1A;
+  border: 1px solid #3E7C86;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.hint {
+  color: #667085;
+  font-size: 14px;
+}
+
+.btn-primary,
+.btn-secondary,
+.input {
+  height: 44px;
+  border-radius: 8px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.btn-primary {
+  background: #005767;
+  color: #FFFFFF;
+  line-height: 44px;
+  text-align: center;
+}
+
+.btn-secondary {
+  background: #FFFFFF;
+  color: #005767;
+  border: 1px solid #005767;
+  line-height: 42px;
+  text-align: center;
+}
+
+.input {
+  background: #FFFFFF;
+  border: 1px solid #E6E6E6;
+  padding: 0 12px;
+}
+
+button.btn-primary,
+button.btn-secondary {
+  width: 100%;
+  padding: 0;
+}
+
+button.btn-primary::after,
+button.btn-secondary::after {
+  border: none;
+}

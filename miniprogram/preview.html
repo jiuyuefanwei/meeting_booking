@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>教室</title>
+<style>
+  html, body { margin: 0; background: #e7ecee; }
+  body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .phone {
+    width: 402px;
+    height: 874px;
+    margin: 20px auto;
+    background: #fff;
+    border: 1px solid #c5ced1;
+    border-radius: 28px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .nav { display: none; }
+  #root {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .tabs {
+    height: 52px;
+    border-top: 1px solid #ececec;
+    display: flex;
+    background: #fff;
+  }
+  .tabs button {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    color: #8a8a8a;
+    cursor: pointer;
+  }
+  .tabs .on { color: #005767; font-weight: 600; }
+  .tabs[hidden] { display: none; }
+  #root button.btn { width: 100%; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="nav" id="nav">空间预约</div>
+  <div id="root"></div>
+  <div class="tabs" id="tabs" hidden>
+    <button type="button" data-screen="rooms">空间预约</button>
+    <button type="button" data-screen="reservations">预约记录</button>
+    <button type="button" data-screen="me">我的</button>
+  </div>
+</div>
+<script>
+function esc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"]/g, function (ch) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch];
+  });
+}
+
+function render(page) {
+  const days = page.week.map(function (day) {
+    return '<div class="day' + (day.selected ? " sel" : "") + (day.past ? " past" : "") + '" data-action="day" data-date="' + day.date + '"><span class="wk">' + esc(day.weekday) + '</span><span class="num">' + day.dayNum + "</span></div>";
+  }).join("");
+  const head = '<div class="hello">空间预约</div><div class="sub">' + esc(page.dateLine) + '</div><div class="cal-head"><div class="nav-btn' + (page.canPrev ? " on" : "") + '" data-action="week" data-dir="-1">‹</div><div class="range">' + esc(page.weekLabel) + '</div><div class="nav-btn' + (page.canNext ? " on" : "") + '" data-action="week" data-dir="1">›</div></div>';
+  const icon = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M7 4.2V7.2L9 8.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>';
+  const caret = '<svg width="8" height="6" viewBox="0 0 8 6" aria-hidden="true"><path d="M1 1l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>';
+  function field(which, value, placeholder) {
+    const text = value ? '<strong class="set">' + esc(value) + "</strong>" : esc(placeholder);
+    return '<button class="clock" type="button" data-action="open-sheet" data-sheet="' + which + '">' + text + icon + "</button>";
+  }
+  const clear = page.filterStart && page.filterEnd ? '<button class="x" type="button" data-action="clear-time" aria-label="清除时间">×</button>' : "";
+  const bandX = page.band ? '<button class="x" type="button" data-action="clear-band" aria-label="清除人数">×</button>' : "";
+  const typeX = page.roomType !== "全部" ? '<button class="x" type="button" data-action="clear-type" aria-label="清除类型">×</button>' : "";
+  const list = page.timeline.map(function (room) {
+    const events = room.events.map(function (ev) {
+      return '<div class="event" data-action="event" data-id="' + esc(ev.id) + '" style="left:' + ev.left + ";width:" + ev.width + '"></div>';
+    }).join("");
+    return '<div class="g-row' + (room.bookable ? "" : " off") + '" data-action="row" data-name="' + esc(room.name) + '"><div class="g-name"><span class="b">' + esc(room.name) + '</span><span class="sub">' + esc(room.timelineLabel) + '</span></div><div class="track">' + events + "</div></div>";
+  }).join("");
+  const body = '<div class="tool">' + field("start", page.filterStart, "开始时间") + '<i class="split"></i>' + field("end", page.filterEnd, "结束时间") + clear + '<i class="split"></i><button class="menu' + (page.band ? " on" : "") + '" type="button" data-action="open-sheet" data-sheet="count">' + esc(page.headcountText) + caret + "</button>" + bandX + '<i class="split"></i><button class="menu' + (page.roomType !== "全部" ? " on" : "") + '" type="button" data-action="open-sheet" data-sheet="type">' + esc(page.typeText) + caret + "</button>" + typeX + "</div>"
+    + '<div class="hint"><span>点击色块，查看借用者详情</span><div class="q" data-action="help">?</div></div>'
+    + (page.helpOpen ? '<div class="help">' + esc(page.help) + "</div>" : "")
+    + '<div class="hours">' + page.hours.map(function (hour) { return '<span class="' + hour.anchor + '" style="left:' + hour.left + '">' + esc(hour.label) + "</span>"; }).join("") + "</div>";
+  let overlay = "";
+  function wheel(values, col) {
+    return '<div class="col" data-col="' + col + '"><div class="pad"></div>' + values.map(function (value) {
+      return '<div class="slot" data-value="' + value + '">' + value + "</div>";
+    }).join("") + '<div class="pad"></div></div>';
+  }
+  if (page.sheet === "start" || page.sheet === "end") {
+    overlay += '<div class="mask sheet-mask" data-action="close-sheet"><div class="sheet" data-action="noop"><div class="sheet-title">' + (page.sheet === "start" ? "开始时间" : "结束时间") + '</div><div class="win"><div class="band"></div><div class="wheels">' + wheel(page.wheelHours, "hour") + wheel(page.wheelMinutes, "minute") + '</div></div><div class="foot"><button class="ghost" type="button" data-action="clear-one">清除</button><button class="go" type="button" data-action="confirm-time">确定</button></div>' + (page.sheetError ? '<p class="err">' + esc(page.sheetError) + "</p>" : "") + "</div></div>";
+  } else if (page.sheet === "count") {
+    overlay += '<div class="mask sheet-mask" data-action="close-sheet"><div class="sheet" data-action="noop"><div class="sheet-title">人数</div>' + page.bands.map(function (item) {
+      return '<button class="choice' + (page.band === item.id ? " on" : "") + '" type="button" data-action="band" data-id="' + esc(item.id) + '">' + esc(item.label) + "</button>";
+    }).join("") + "</div></div>";
+  } else if (page.sheet === "type") {
+    overlay += '<div class="mask sheet-mask" data-action="close-sheet"><div class="sheet" data-action="noop"><div class="sheet-title">类型</div>' + page.types.map(function (type) {
+      return '<button class="choice' + (page.roomType === type ? " on" : "") + '" type="button" data-action="type" data-type="' + esc(type) + '">' + (type === "全部" ? "不限" : esc(type)) + "</button>";
+    }).join("") + "</div></div>";
+  }
+  if (page.detail) {
+    overlay = '<div class="mask" data-action="close-detail"><div class="dialog"><div class="line"><span class="k">借用者</span><span>' + esc(page.detail.bookerName) + '</span></div><div class="line"><span class="k">QQ</span><span>' + esc(page.detail.qq) + '</span></div><div class="line"><span class="k">借用原因</span><span>' + esc(page.detail.reason) + "</span></div></div></div>";
+  }
+  if (page.card) {
+    const time = page.card.editingTime
+      ? '<input class="box" data-field="start" placeholder="14:00" value="' + esc(page.card.start) + '"><input class="box gap" data-field="end" placeholder="16:00" value="' + esc(page.card.end) + '">'
+      : '<div class="box time" data-action="edit-time"><span>' + esc(page.card.start && page.card.end ? page.card.start + " – " + page.card.end : "") + '</span><span class="edit">点击修改</span></div>';
+    overlay += '<div class="mask" data-action="close-card"><div class="dialog" data-action="noop"><div class="hello">预约 ' + esc(page.card.room) + '</div><div class="sub">' + esc(page.dateLine) + '</div><div class="field"><span class="label">时间段</span>' + time + '</div><div class="field"><span class="label">借用者</span><input class="box" data-field="bookerName" value="' + esc(page.card.bookerName) + '"></div><div class="field"><span class="label">QQ</span><input class="box" data-field="qq" value="' + esc(page.card.qq) + '"></div><div class="field"><span class="label">借用原因</span><textarea class="area" data-field="reason" placeholder="请填写借用原因">' + esc(page.card.reason) + '</textarea></div><div class="submit" data-action="submit">提交</div>' + (page.error ? '<div class="fail">' + esc(page.error) + "</div>" : "") + "</div></div>";
+  }
+  return '<div class="screen" data-action="blank">' + head + '<div class="week">' + days + "</div>" + body + '<div class="list-scroll">' + list + "</div></div>" + overlay;
+}
+
+const TITLES = { login: "登录", rooms: "空间预约", reservations: "预约记录", me: "我的" };
+const ROOMS_EXTRA = ".card-screen,.mask{position:absolute;}.week{overflow-x:auto;height:auto;scrollbar-width:none;}.week::-webkit-scrollbar{display:none;}.hours span{position:absolute;top:0;line-height:14px;white-space:nowrap;font-size:10px;}.hours span.mid{transform:translateX(-50%);}.hours span.start{transform:none;}.list-scroll{overflow-y:auto;scrollbar-width:none;}.list-scroll::-webkit-scrollbar{display:none;}button.clock,button.menu,button.x,button.ghost,button.go,button.choice{border:0;background:transparent;padding:0;cursor:pointer;font-family:inherit;color:inherit;}button.go{background:#005767;color:#fff;}button.ghost{border:1px solid #d5e0e2;}button.choice{width:100%;border-top:1px solid #e6e6e6;background:#fff;}.clock svg,.menu svg{flex:none;}.col{overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;}.col::-webkit-scrollbar{display:none;}.slot,.pad{scroll-snap-align:center;}.mask.sheet-mask{bottom:0;}";
+
+function scoped(css, scope) {
+  return css.replace(/(^|})(\s*)([^@{}]+)\{/g, function (_, brace, space, selector) {
+    const next = selector.split(",").map(function (part) {
+      const text = part.trim();
+      if (!text) return "";
+      if (text === "page") return scope;
+      return scope + " " + text;
+    }).filter(Boolean).join(",");
+    return brace + space + next + "{";
+  });
+}
+
+function loadModule(code, deps) {
+  const module = { exports: {} };
+  const localRequire = function (name) { return deps[name]; };
+  new Function("module", "exports", "require", code)(module, module.exports, localRequire);
+  return module.exports;
+}
+
+function textOf(url) {
+  return fetch(url).then(function (response) { return response.text(); });
+}
+
+Promise.all([
+  textOf("pages/rooms/rooms.wxss"),
+  textOf("pages/login/login.wxss"),
+  textOf("pages/reservations/reservations.wxss"),
+  textOf("pages/me/me.wxss"),
+  textOf("pages/rooms/model.js"),
+  textOf("pages/rooms/api.js"),
+  textOf("pages/reservations/model.js"),
+  textOf("pages/me/model.js")
+]).then(function (files) {
+  const style = document.createElement("style");
+  document.head.appendChild(style);
+  const model = loadModule(files[4], {});
+  const api = loadModule(files[5], { "./model.js": model });
+  const reservations = loadModule(files[6], {});
+  const meModel = loadModule(files[7], {});
+  const cssFor = { rooms: files[0], login: files[1], reservations: files[2], me: files[3] };
+  const root = document.getElementById("root");
+  const tabs = document.getElementById("tabs");
+  let screen = "login";
+  let auth = null;
+  let account = "";
+  let password = "";
+  let loginError = "";
+  let page = null;
+  let resLocal = reservations.emptyLocal();
+  let resItems = [];
+  let resMode = "list";
+  let resId = "";
+  let resError = "";
+  let askCancel = false;
+  let showPassword = false;
+  let meMode = "home";
+  let meNote = "";
+  let meDone = "";
+
+  function apiRequest(options) {
+    const headers = { "Content-Type": "application/json" };
+    if (auth && auth.token) headers.Authorization = "Bearer " + auth.token;
+    let url = "http://127.0.0.1:8000" + options.path;
+    const method = options.method || "GET";
+    if (method === "GET" && options.data) {
+      const query = new URLSearchParams();
+      Object.keys(options.data).forEach(function (key) { query.set(key, options.data[key]); });
+      url += "?" + query.toString();
+    }
+    return fetch(url, {
+      method: method,
+      headers: headers,
+      body: method === "GET" ? undefined : JSON.stringify(options.data || {})
+    }).then(function (response) {
+      return response.json().then(function (body) {
+        if (response.status >= 400) {
+          throw { message: body && body.message ? body.message : "登录失败" };
+        }
+        return body;
+      });
+    });
+  }
+
+  function nowIso() {
+    const now = new Date();
+    return model.todayIso(now) + "T" + String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  }
+
+  function chosen(col) {
+    const node = root.querySelector('.col[data-col="' + col + '"]');
+    if (!node) return col === "hour" ? "08" : "00";
+    const index = Math.round(node.scrollTop / 44);
+    const slots = node.querySelectorAll(".slot");
+    return slots[Math.max(0, Math.min(index, slots.length - 1))].dataset.value;
+  }
+
+  function alignWheels() {
+    if (!page || (page.sheet !== "start" && page.sheet !== "end")) return;
+    ["hour", "minute"].forEach(function (col) {
+      const node = root.querySelector('.col[data-col="' + col + '"]');
+      if (!node) return;
+      const want = col === "hour" ? page.pickHour : page.pickMinute;
+      const slots = node.querySelectorAll(".slot");
+      for (let i = 0; i < slots.length; i += 1) {
+        if (slots[i].dataset.value === want) node.scrollTop = i * 44;
+      }
+    });
+  }
+
+  function renderLogin() {
+    return '<div class="screen"><div class="list-scroll"><div class="hello">7 楼会议室</div><div class="sub">用学号或工号登录</div><span class="label">学号或工号</span><input class="field" data-field="account" placeholder="请输入学号或工号" value="' + esc(account) + '"><span class="label">密码</span><input class="field" data-field="password" type="password" placeholder="请输入密码" value="' + esc(password) + '"><button class="btn" type="button" data-action="login">登录</button>' + (loginError ? '<div class="error">' + esc(loginError) + "</div>" : "") + "</div></div>";
+  }
+
+  function currentReservation() {
+    for (let i = 0; i < resItems.length; i += 1) {
+      if (resItems[i].id === resId) return resItems[i];
+    }
+    return null;
+  }
+
+  function renderReservations() {
+    if (resMode === "scan") {
+      const rooms = reservations.SCAN_ROOMS.map(function (room) {
+        return '<button class="btn ghost" type="button" data-action="scan-room" data-room="' + esc(room) + '">' + esc(room) + "</button>";
+      }).join("");
+      return '<div class="screen"><div class="list-scroll"><div class="back" data-action="back-detail">‹ 返回</div><div class="hello">扫码签到</div><div class="sub">演示时点选扫到的房间</div>' + rooms + (resError ? '<div class="error">' + esc(resError) + "</div>" : "") + "</div></div>";
+    }
+    if (resMode === "detail") {
+      const item = currentReservation();
+      if (!item) return renderReservationsList();
+      const actions = item.status === "未签到"
+        ? '<button class="btn ghost" type="button" data-action="ask-cancel">取消预约</button><button class="btn" type="button" data-action="open-scan">扫码签到</button>'
+        : (item.status === "使用中" ? '<div class="hint">已签到，占用到结束时间</div>' : "");
+      const ask = askCancel ? '<div class="mask" data-action="dismiss-cancel"><div class="dialog" data-action="noop"><div class="hello">确定取消？</div><button class="btn" type="button" data-action="confirm-cancel">确定</button></div></div>' : "";
+      return '<div class="screen"><div class="list-scroll"><div class="back" data-action="back-list">‹ 返回</div><div class="sheet"><div class="line"><span class="k">教室</span><span>' + esc(item.room) + '</span></div><div class="line"><span class="k">开始</span><span>' + esc(item.startText) + '</span></div><div class="line"><span class="k">结束</span><span>' + esc(item.endText) + '</span></div><div class="line"><span class="k">借用原因</span><span>' + esc(item.reason) + '</span></div><div class="line"><span class="k">状态</span><span>' + esc(item.status) + '</span></div></div><button class="btn ghost" type="button" data-action="password">查看门锁密码</button>' + (showPassword ? '<div class="password">' + esc(reservations.DOOR_PASSWORD) + "</div>" : "") + actions + "</div></div>" + ask;
+    }
+    return renderReservationsList();
+  }
+
+  function renderReservationsList() {
+    const cards = resItems.map(function (item) {
+      return '<div class="list" data-action="open-reservation" data-id="' + esc(item.id) + '"><img class="thumb" src="' + esc(item.photo) + '" alt=""><div class="meta"><div class="name">' + esc(item.room) + '</div><div class="muted">' + esc(item.rangeText) + '</div></div><div class="busy">' + esc(item.status) + "</div></div>";
+    }).join("");
+    const empty = resItems.length === 0 && !resError ? '<div class="hint empty">还没有预约</div>' : "";
+    return '<div class="screen"><div class="hello">预约</div><div class="sub">' + esc(auth.name) + '的借用</div><div class="list-scroll">' + empty + cards + (resError ? '<div class="error">' + esc(resError) + "</div>" : "") + "</div></div>";
+  }
+
+  function renderMe() {
+    const profile = meModel.profile(auth);
+    if (meMode === "appeal") {
+      const body = meDone
+        ? '<div class="sheet note">' + esc(meDone) + "</div>"
+        : '<div class="sheet note">' + esc(profile.appeal) + '</div><textarea class="area" data-field="note" placeholder="说明">' + esc(meNote) + '</textarea><button class="btn" type="button" data-action="submit-appeal">提交</button>';
+      return '<div class="screen"><div class="list-scroll"><div class="back" data-action="close-appeal">‹ 返回</div><div class="hello">申诉</div>' + body + "</div></div>";
+    }
+    const initial = (profile.name || "张").slice(0, 1);
+    return '<div class="screen"><div class="list-scroll"><div class="who"><div class="avatar">' + esc(initial) + '</div><div><div class="hello">' + esc(profile.name) + '</div><div class="sub">' + esc(profile.account) + '</div></div></div><div class="sheet"><div class="line"><span class="k">QQ</span><span>' + esc(profile.qq) + '</span></div><div class="line"><span class="k">违约次数</span><span>' + profile.violations + '</span></div><div class="line"><span class="k">停约</span><span>' + esc(profile.blacklist) + '</span></div><div class="line"><span class="k">账号</span><span>' + esc(profile.account) + '</span></div></div><button class="btn ghost" type="button" data-action="open-appeal">申诉</button><button class="btn ghost" type="button" data-action="logout">退出登录</button></div></div>';
+  }
+
+  function paint() {
+    root.className = "view-" + screen;
+    style.textContent = scoped(cssFor[screen] || "", ".view-" + screen) + (screen === "rooms" ? scoped(ROOMS_EXTRA, ".view-rooms") : "") + ".view-reservations .mask{position:absolute;}.view-login .btn,.view-reservations .btn,.view-me .btn{border:0;}.view-reservations .btn.ghost,.view-me .btn.ghost{border:1px solid #d5e0e2;}";
+    tabs.hidden = !auth;
+    tabs.querySelectorAll("button").forEach(function (button) {
+      button.className = button.dataset.screen === screen ? "on" : "";
+    });
+    document.getElementById("nav").textContent = TITLES[screen];
+    if (screen === "login") root.innerHTML = renderLogin();
+    else if (screen === "rooms") root.innerHTML = render(page);
+    else if (screen === "reservations") root.innerHTML = renderReservations();
+    else root.innerHTML = renderMe();
+    alignWheels();
+  }
+
+  function apply(next) {
+    page = next;
+    if (screen === "rooms") paint();
+  }
+
+  function reloadRooms(next) {
+    page = next;
+    if (screen === "rooms") paint();
+    api.loadDay(apiRequest, page).then(function (loaded) {
+      page = loaded;
+      if (screen === "rooms") paint();
+    });
+  }
+
+  function enterRooms() {
+    screen = "rooms";
+    const today = model.todayIso(new Date());
+    reloadRooms(model.setUser(model.initialState(today), { bookerName: auth.name, qq: auth.qq }));
+  }
+
+  function enterReservations() {
+    screen = "reservations";
+    resError = "";
+    paint();
+    reservations.loadMine(apiRequest).then(function (items) {
+      resItems = reservations.applyLocal(items, resLocal);
+      const still = resItems.some(function (item) { return item.id === resId; });
+      if (!still) {
+        resMode = "list";
+        resId = "";
+      }
+      paint();
+    }).catch(function (error) {
+      resError = error.message || "登录失败";
+      paint();
+    });
+  }
+
+  function showScreen(next) {
+    if (!auth) {
+      screen = "login";
+      paint();
+      return;
+    }
+    if (next === "rooms") enterRooms();
+    else if (next === "reservations") enterReservations();
+    else {
+      screen = "me";
+      paint();
+    }
+  }
+
+  tabs.addEventListener("click", function (event) {
+    const button = event.target.closest("[data-screen]");
+    if (!button) return;
+    showScreen(button.dataset.screen);
+  });
+
+  root.addEventListener("click", function (event) {
+    const node = event.target.closest("[data-action]");
+    if (screen === "login") {
+      if (node && node.dataset.action === "login") {
+        loginError = "";
+        apiRequest({ path: "/api/auth/login", method: "POST", data: { account: account, password: password } }).then(function (body) {
+          auth = { token: body.token, account: body.account, name: body.name, qq: body.account === "T1001" ? "10086001" : body.account === "S2002" ? "10086003" : body.account === "S2001" ? "10086002" : "" };
+          account = "";
+          password = "";
+          resLocal = reservations.emptyLocal();
+          resMode = "list";
+          resId = "";
+          meMode = "home";
+          meDone = "";
+          enterRooms();
+        }).catch(function (error) {
+          loginError = error.message || "登录失败";
+          paint();
+        });
+      }
+      return;
+    }
+    if (screen === "reservations") {
+      if (!node) return;
+      const action = node.dataset.action;
+      if (action === "noop") return;
+      if (action === "open-reservation") {
+        resMode = "detail";
+        resId = node.dataset.id;
+        resError = "";
+        askCancel = false;
+        showPassword = false;
+        paint();
+      } else if (action === "back-list") {
+        resMode = "list";
+        resId = "";
+        askCancel = false;
+        paint();
+      } else if (action === "password") {
+        showPassword = true;
+        paint();
+      } else if (action === "ask-cancel") {
+        askCancel = true;
+        paint();
+      } else if (action === "dismiss-cancel") {
+        askCancel = false;
+        paint();
+      } else if (action === "confirm-cancel") {
+        resLocal = reservations.cancel(resLocal, resId);
+        resItems = reservations.applyLocal(resItems, resLocal);
+        resMode = "list";
+        resId = "";
+        askCancel = false;
+        paint();
+      } else if (action === "open-scan") {
+        resMode = "scan";
+        resError = "";
+        paint();
+      } else if (action === "back-detail") {
+        resMode = "detail";
+        resError = "";
+        paint();
+      } else if (action === "scan-room") {
+        const item = currentReservation();
+        const result = reservations.scan(resLocal, item, node.dataset.room);
+        resLocal = result.local;
+        if (!result.matched) {
+          resError = result.error;
+          paint();
+          return;
+        }
+        resItems = reservations.applyLocal(resItems, resLocal);
+        resMode = "detail";
+        resError = "";
+        paint();
+      }
+      return;
+    }
+    if (screen === "me") {
+      if (!node) return;
+      const action = node.dataset.action;
+      if (action === "open-appeal") {
+        meMode = "appeal";
+        paint();
+      } else if (action === "close-appeal") {
+        meMode = "home";
+        meDone = "";
+        meNote = "";
+        paint();
+      } else if (action === "submit-appeal") {
+        meDone = meModel.submitAppeal().text;
+        paint();
+      } else if (action === "logout") {
+        auth = null;
+        screen = "login";
+        loginError = "";
+        page = null;
+        paint();
+      }
+      return;
+    }
+    if (!node || node.dataset.action === "blank") {
+      if (page && page.helpOpen) apply(model.closeHelp(page));
+      return;
+    }
+    event.stopPropagation();
+    const action = node.dataset.action;
+    if (action === "day") {
+      const next = model.selectDay(page, node.dataset.date);
+      if (next === page) return;
+      if (next.selected !== page.selected) reloadRooms(next);
+      else apply(next);
+    } else if (action === "week") {
+      const next = model.shiftWeek(page, node.dataset.dir);
+      if (next.selected !== page.selected) reloadRooms(next);
+      else apply(next);
+    } else if (action === "noop") return;
+    else if (action === "clear-time") apply(model.setFilter(page, { filterStart: "", filterEnd: "", sheet: "" }));
+    else if (action === "clear-band") apply(model.setFilter(page, { band: "", sheet: "" }));
+    else if (action === "clear-type") apply(model.setFilter(page, { roomType: "全部", sheet: "" }));
+    else if (action === "open-sheet") apply(model.openFilterSheet(page, node.dataset.sheet));
+    else if (action === "close-sheet") apply(model.setFilter(page, { sheet: "", sheetError: "" }));
+    else if (action === "clear-one") apply(model.clearFilterSide(page));
+    else if (action === "confirm-time") apply(model.confirmFilterTime(page, chosen("hour"), chosen("minute")));
+    else if (action === "band") apply(model.setFilter(page, { band: node.dataset.id, sheet: "" }));
+    else if (action === "help") apply(model.toggleHelp(page));
+    else if (action === "row") apply(model.openFromTimeline(page, node.dataset.name));
+    else if (action === "event") apply(model.openEvent(page, node.dataset.id));
+    else if (action === "book") apply(model.openFromFilter(page, node.dataset.name));
+    else if (action === "busy") apply(model.openBusy(page, node.dataset.id));
+    else if (action === "close-detail") apply(model.closeDetail(page));
+    else if (action === "edit") apply(model.setFilter(page, { editingFilter: page.editingFilter === node.dataset.edit ? "" : node.dataset.edit }));
+    else if (action === "type") apply(model.setFilter(page, { roomType: node.dataset.type, sheet: "" }));
+    else if (action === "edit-time") apply(model.setCard(page, { editingTime: true }));
+    else if (action === "close-card") apply(model.closeCard(page));
+    else if (action === "submit") {
+      api.submitDay(apiRequest, page, nowIso()).then(function (result) {
+        page = result.state;
+        if (result.created) enterReservations();
+        else apply(page);
+      });
+    }
+  });
+
+  root.addEventListener("input", function (event) {
+    const field = event.target.dataset.field;
+    if (!field) return;
+    if (screen === "login") {
+      if (field === "account") account = event.target.value;
+      if (field === "password") password = event.target.value;
+      return;
+    }
+    if (screen === "me" && field === "note") {
+      meNote = event.target.value;
+      return;
+    }
+    if (screen !== "rooms" || !page) return;
+    if (field === "filterStart" || field === "filterEnd") {
+      const patch = {};
+      patch[field] = event.target.value.trim();
+      apply(model.setFilter(page, patch));
+    } else {
+      const patch = {};
+      patch[field] = event.target.value;
+      apply(model.setCard(page, patch));
+    }
+    const again = root.querySelector('[data-field="' + field + '"]');
+    if (again) {
+      again.focus();
+      const length = again.value.length;
+      if (again.setSelectionRange) again.setSelectionRange(length, length);
+    }
+  });
+
+  paint();
+});
+</script>
+</body>
+</html>

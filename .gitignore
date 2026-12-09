@@ -1,3 +1,5 @@
+.cursor/
+.specify/
 __pycache__/
 *.pyc
 .venv/

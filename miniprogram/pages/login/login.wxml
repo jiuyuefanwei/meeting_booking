@@ -1,0 +1,13 @@
+<view class="screen">
+  <scroll-view class="list-scroll" scroll-y>
+  <view class="status-gap" style="height: {{statusBarHeight}}px"></view>
+  <view class="hello">7 楼会议室</view>
+  <view class="sub">用学号或工号登录</view>
+  <text class="label">学号或工号</text>
+  <input class="field" placeholder="请输入学号或工号" placeholder-class="placeholder" value="{{account}}" bindinput="onAccount" />
+  <text class="label">密码</text>
+  <input class="field" password placeholder="请输入密码" placeholder-class="placeholder" value="{{password}}" bindinput="onPassword" />
+  <view class="btn" bindtap="submit">登录</view>
+  <view class="error" wx:if="{{error}}">{{error}}</view>
+  </scroll-view>
+</view>

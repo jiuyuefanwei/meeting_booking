@@ -1,0 +1,9 @@
+{
+  "desc": "课程演示，不提交收录",
+  "rules": [
+    {
+      "action": "disallow",
+      "page": "*"
+    }
+  ]
+}

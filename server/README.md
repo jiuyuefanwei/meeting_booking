@@ -1,7 +1,23 @@
 # server
 
-本期真接口：登录、教室清单、预约冲突、我的预约。
+本期接口：登录、退出、空间清单、某日占用、我的预约、提交预约。字段和失败句见仓库根目录的 `docs/接口.md`。不要新增接口。
 
-约定见 `specs/001-book-floor7-rooms/contracts/http-api.md`。开发时监听 `http://127.0.0.1:8000`。数据库文件放在本目录的 `data/`，不要提交。
+签到、取消、门锁密码、反馈、空间编辑和用户权限不在这里实现。
 
-签到、违约、申诉和管理员操作本期不在这里实现。
+## 启动
+
+在本目录执行：
+
+```text
+py -3.9 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe run.py
+```
+
+服务监听 `http://127.0.0.1:8000`。数据库出现在 `data/app.db`，不要提交。
+
+检查现有接口：
+
+```text
+.\.venv\Scripts\python.exe -m pytest tests -q
+```

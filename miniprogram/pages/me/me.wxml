@@ -1,0 +1,34 @@
+<view class="screen" wx:if="{{mode === 'home'}}">
+  <view class="status-gap" style="height: {{statusBarHeight}}px"></view>
+  <scroll-view class="list-scroll" scroll-y>
+  <view class="who">
+    <view class="avatar">{{initial}}</view>
+    <view>
+      <view class="hello">{{name}}</view>
+      <view class="sub">{{account}}</view>
+    </view>
+  </view>
+  <view class="sheet">
+    <view class="line"><text class="k">QQ</text><text>{{qq}}</text></view>
+    <view class="line"><text class="k">违约次数</text><text>{{violations}}</text></view>
+    <view class="line"><text class="k">停约</text><text>{{blacklist}}</text></view>
+    <view class="line"><text class="k">账号</text><text>{{account}}</text></view>
+  </view>
+  <view class="btn ghost" bindtap="openAppeal">申诉</view>
+  <view class="btn ghost" bindtap="logout">退出登录</view>
+  </scroll-view>
+</view>
+
+<view class="screen" wx:if="{{mode === 'appeal'}}">
+  <view class="status-gap" style="height: {{statusBarHeight}}px"></view>
+  <scroll-view class="list-scroll" scroll-y>
+  <view class="back" bindtap="closeAppeal">‹ 返回</view>
+  <view class="hello">申诉</view>
+  <block wx:if="{{!doneText}}">
+    <view class="sheet note">{{appeal}}</view>
+    <textarea class="area" placeholder="说明" placeholder-class="placeholder" value="{{note}}" bindinput="onNote" />
+    <view class="btn" bindtap="submitAppeal">提交</view>
+  </block>
+  <view class="sheet note" wx:else>{{doneText}}</view>
+  </scroll-view>
+</view>
