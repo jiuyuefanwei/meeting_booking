@@ -147,16 +147,11 @@ Page({
     this.apply(model.setFilter(this.data, { filterStart: "", filterEnd: "", sheet: "" }));
   },
 
-  editTime() {
-    this.apply(model.setCard(this.data, { editingTime: true }));
-  },
-
-  changeStart(event) {
-    this.apply(model.setCard(this.data, { start: event.detail.value }));
-  },
-
-  changeEnd(event) {
-    this.apply(model.setCard(this.data, { end: event.detail.value }));
+  openCardTime(event) {
+    const next = model.openCardTime(this.data, event.currentTarget.dataset.side);
+    this._pickHour = next.pickHour;
+    this._pickMinute = next.pickMinute;
+    this.apply(next);
   },
 
   changeBooker(event) {
@@ -168,7 +163,15 @@ Page({
   },
 
   changeReason(event) {
-    this.apply(model.setCard(this.data, { reason: event.detail.value }));
+    this.rememberCard({ reason: event.detail.value });
+  },
+
+  rememberCard(patch) {
+    const next = model.setCard(this.data, patch);
+    this.data.card = next.card;
+    if (this.data.error) {
+      this.setData({ error: "" });
+    }
   },
 
   closeCard() {

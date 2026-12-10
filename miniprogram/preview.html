@@ -68,7 +68,7 @@ function render(page) {
   const days = page.week.map(function (day) {
     return '<div class="day' + (day.selected ? " sel" : "") + (day.past ? " past" : "") + '" data-action="day" data-date="' + day.date + '"><span class="wk">' + esc(day.weekday) + '</span><span class="num">' + day.dayNum + "</span></div>";
   }).join("");
-  const head = '<div class="hello">空间预约</div><div class="sub">' + esc(page.dateLine) + '</div><div class="cal-head"><div class="nav-btn' + (page.canPrev ? " on" : "") + '" data-action="week" data-dir="-1">‹</div><div class="range">' + esc(page.weekLabel) + '</div><div class="nav-btn' + (page.canNext ? " on" : "") + '" data-action="week" data-dir="1">›</div></div>';
+  const head = '<div class="status-gap" style="height:44px"></div><div class="hello">空间预约</div><div class="sub">' + esc(page.dateLine) + '</div><div class="cal-head"><div class="nav-btn' + (page.canPrev ? " on" : "") + '" data-action="week" data-dir="-1">‹</div><div class="range">' + esc(page.weekLabel) + '</div><div class="nav-btn' + (page.canNext ? " on" : "") + '" data-action="week" data-dir="1">›</div></div>';
   const icon = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M7 4.2V7.2L9 8.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>';
   const caret = '<svg width="8" height="6" viewBox="0 0 8 6" aria-hidden="true"><path d="M1 1l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>';
   function field(which, value, placeholder) {
@@ -85,17 +85,19 @@ function render(page) {
     return '<div class="g-row' + (room.bookable ? "" : " off") + '" data-action="row" data-name="' + esc(room.name) + '"><div class="g-name"><span class="b">' + esc(room.name) + '</span><span class="sub">' + esc(room.timelineLabel) + '</span></div><div class="track">' + events + "</div></div>";
   }).join("");
   const body = '<div class="tool">' + field("start", page.filterStart, "开始时间") + '<i class="split"></i>' + field("end", page.filterEnd, "结束时间") + clear + '<i class="split"></i><button class="menu' + (page.band ? " on" : "") + '" type="button" data-action="open-sheet" data-sheet="count">' + esc(page.headcountText) + caret + "</button>" + bandX + '<i class="split"></i><button class="menu' + (page.roomType !== "全部" ? " on" : "") + '" type="button" data-action="open-sheet" data-sheet="type">' + esc(page.typeText) + caret + "</button>" + typeX + "</div>"
-    + '<div class="hint"><span>点击色块，查看借用者详情</span><div class="q" data-action="help">?</div></div>'
-    + (page.helpOpen ? '<div class="help">' + esc(page.help) + "</div>" : "")
+    + '<div class="hint"><span>点击色块，查看借用者详情</span><div class="q-wrap"><div class="q" data-action="help">?</div>'
+    + (page.helpOpen ? '<div class="help" data-action="noop">' + esc(page.help) + "</div>" : "")
+    + "</div></div>"
     + '<div class="hours">' + page.hours.map(function (hour) { return '<span class="' + hour.anchor + '" style="left:' + hour.left + '">' + esc(hour.label) + "</span>"; }).join("") + "</div>";
   let overlay = "";
+  let timeSheet = "";
   function wheel(values, col) {
     return '<div class="col" data-col="' + col + '"><div class="pad"></div>' + values.map(function (value) {
       return '<div class="slot" data-value="' + value + '">' + value + "</div>";
     }).join("") + '<div class="pad"></div></div>';
   }
-  if (page.sheet === "start" || page.sheet === "end") {
-    overlay += '<div class="mask sheet-mask" data-action="close-sheet"><div class="sheet" data-action="noop"><div class="sheet-title">' + (page.sheet === "start" ? "开始时间" : "结束时间") + '</div><div class="win"><div class="band"></div><div class="wheels">' + wheel(page.wheelHours, "hour") + wheel(page.wheelMinutes, "minute") + '</div></div><div class="foot"><button class="ghost" type="button" data-action="clear-one">清除</button><button class="go" type="button" data-action="confirm-time">确定</button></div>' + (page.sheetError ? '<p class="err">' + esc(page.sheetError) + "</p>" : "") + "</div></div>";
+  if (page.sheet === "start" || page.sheet === "end" || page.sheet === "cardStart" || page.sheet === "cardEnd") {
+    timeSheet = '<div class="mask sheet-mask" data-action="close-sheet"><div class="sheet" data-action="noop"><div class="sheet-title">' + (page.sheet === "start" || page.sheet === "cardStart" ? "开始时间" : "结束时间") + '</div><div class="win"><div class="band"></div><div class="wheels">' + wheel(page.wheelHours, "hour") + wheel(page.wheelMinutes, "minute") + '</div></div><div class="foot"><button class="ghost" type="button" data-action="clear-one">清除</button><button class="go" type="button" data-action="confirm-time">确定</button></div>' + (page.sheetError ? '<p class="err">' + esc(page.sheetError) + "</p>" : "") + "</div></div>";
   } else if (page.sheet === "count") {
     overlay += '<div class="mask sheet-mask" data-action="close-sheet"><div class="sheet" data-action="noop"><div class="sheet-title">人数</div>' + page.bands.map(function (item) {
       return '<button class="choice' + (page.band === item.id ? " on" : "") + '" type="button" data-action="band" data-id="' + esc(item.id) + '">' + esc(item.label) + "</button>";
@@ -106,19 +108,20 @@ function render(page) {
     }).join("") + "</div></div>";
   }
   if (page.detail) {
-    overlay = '<div class="mask" data-action="close-detail"><div class="dialog"><div class="line"><span class="k">借用者</span><span>' + esc(page.detail.bookerName) + '</span></div><div class="line"><span class="k">QQ</span><span>' + esc(page.detail.qq) + '</span></div><div class="line"><span class="k">借用原因</span><span>' + esc(page.detail.reason) + "</span></div></div></div>";
+    overlay = '<div class="mask" data-action="close-detail"><div class="dialog"><div class="line"><span class="k">时间</span><span>' + esc(page.detail.timeText) + '</span></div><div class="line"><span class="k">借用者</span><span>' + esc(page.detail.bookerName) + '</span></div><div class="line"><span class="k">QQ</span><span>' + esc(page.detail.qq) + '</span></div><div class="line"><span class="k">借用原因</span><span>' + esc(page.detail.reason) + "</span></div></div></div>";
   }
   if (page.card) {
-    const time = page.card.editingTime
-      ? '<input class="box" data-field="start" placeholder="14:00" value="' + esc(page.card.start) + '"><input class="box gap" data-field="end" placeholder="16:00" value="' + esc(page.card.end) + '">'
-      : '<div class="box time" data-action="edit-time"><span>' + esc(page.card.start && page.card.end ? page.card.start + " – " + page.card.end : "") + '</span><span class="edit">点击修改</span></div>';
+    function side(which, value, label) {
+      return '<button class="box time-side" type="button" data-action="open-card-time" data-side="' + which + '"><span class="side-k">' + label + "</span>" + (value ? "<span>" + esc(value) + "</span>" : "") + "</button>";
+    }
+    const time = '<div class="time-row">' + side("start", page.card.start, "开始") + '<span class="dash">–</span>' + side("end", page.card.end, "结束") + "</div>";
     overlay += '<div class="mask" data-action="close-card"><div class="dialog" data-action="noop"><div class="hello">预约 ' + esc(page.card.room) + '</div><div class="sub">' + esc(page.dateLine) + '</div><div class="field"><span class="label">时间段</span>' + time + '</div><div class="field"><span class="label">借用者</span><input class="box" data-field="bookerName" value="' + esc(page.card.bookerName) + '"></div><div class="field"><span class="label">QQ</span><input class="box" data-field="qq" value="' + esc(page.card.qq) + '"></div><div class="field"><span class="label">借用原因</span><textarea class="area" data-field="reason" placeholder="请填写借用原因">' + esc(page.card.reason) + '</textarea></div><div class="submit" data-action="submit">提交</div>' + (page.error ? '<div class="fail">' + esc(page.error) + "</div>" : "") + "</div></div>";
   }
-  return '<div class="screen" data-action="blank">' + head + '<div class="week">' + days + "</div>" + body + '<div class="list-scroll">' + list + "</div></div>" + overlay;
+  return '<div class="screen" data-action="blank">' + head + '<div class="week">' + days + "</div>" + body + '<div class="list-scroll">' + list + "</div></div>" + overlay + timeSheet;
 }
 
 const TITLES = { login: "登录", rooms: "空间预约", reservations: "预约记录", me: "我的" };
-const ROOMS_EXTRA = ".card-screen,.mask{position:absolute;}.week{overflow-x:auto;height:auto;scrollbar-width:none;}.week::-webkit-scrollbar{display:none;}.hours span{position:absolute;top:0;line-height:14px;white-space:nowrap;font-size:10px;}.hours span.mid{transform:translateX(-50%);}.hours span.start{transform:none;}.list-scroll{overflow-y:auto;scrollbar-width:none;}.list-scroll::-webkit-scrollbar{display:none;}button.clock,button.menu,button.x,button.ghost,button.go,button.choice{border:0;background:transparent;padding:0;cursor:pointer;font-family:inherit;color:inherit;}button.go{background:#005767;color:#fff;}button.ghost{border:1px solid #d5e0e2;}button.choice{width:100%;border-top:1px solid #e6e6e6;background:#fff;}.clock svg,.menu svg{flex:none;}.col{overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;}.col::-webkit-scrollbar{display:none;}.slot,.pad{scroll-snap-align:center;}.mask.sheet-mask{bottom:0;}";
+const ROOMS_EXTRA = ".status-gap{height:44px;flex:none;}.card-screen,.mask{position:absolute;}.week{overflow-x:auto;height:auto;scrollbar-width:none;}.week::-webkit-scrollbar{display:none;}.hours span{position:absolute;top:0;line-height:14px;white-space:nowrap;font-size:10px;}.hours span.mid{transform:translateX(-50%);}.hours span.start{transform:none;}.list-scroll{overflow-y:auto;scrollbar-width:none;}.list-scroll::-webkit-scrollbar{display:none;}button.clock,button.menu,button.x,button.ghost,button.go,button.choice{border:0;background:transparent;padding:0;cursor:pointer;font-family:inherit;color:inherit;}button.go{background:#005767;color:#fff;}button.ghost{border:1px solid #d5e0e2;}button.choice{width:100%;border-top:1px solid #e6e6e6;background:#fff;}.clock svg,.menu svg{flex:none;}.col{overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;}.col::-webkit-scrollbar{display:none;}.slot,.pad{scroll-snap-align:center;}.mask.sheet-mask{bottom:0;}button.time-side{border:1px solid #e6e6e6;background:#fff;height:44px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;flex:1;border-radius:16px;font-size:16px;}button.clock{padding:0 8px;flex:none;}button.menu{padding:0 8px;flex:1;min-width:0;}";
 
 function scoped(css, scope) {
   return css.replace(/(^|})(\s*)([^@{}]+)\{/g, function (_, brace, space, selector) {
@@ -140,7 +143,7 @@ function loadModule(code, deps) {
 }
 
 function textOf(url) {
-  return fetch(url).then(function (response) { return response.text(); });
+  return fetch(url, { cache: "no-store" }).then(function (response) { return response.text(); });
 }
 
 Promise.all([
@@ -217,7 +220,7 @@ Promise.all([
   }
 
   function alignWheels() {
-    if (!page || (page.sheet !== "start" && page.sheet !== "end")) return;
+    if (!page || (page.sheet !== "start" && page.sheet !== "end" && page.sheet !== "cardStart" && page.sheet !== "cardEnd")) return;
     ["hour", "minute"].forEach(function (col) {
       const node = root.querySelector('.col[data-col="' + col + '"]');
       if (!node) return;
@@ -485,7 +488,7 @@ Promise.all([
     else if (action === "close-detail") apply(model.closeDetail(page));
     else if (action === "edit") apply(model.setFilter(page, { editingFilter: page.editingFilter === node.dataset.edit ? "" : node.dataset.edit }));
     else if (action === "type") apply(model.setFilter(page, { roomType: node.dataset.type, sheet: "" }));
-    else if (action === "edit-time") apply(model.setCard(page, { editingTime: true }));
+    else if (action === "open-card-time") apply(model.openCardTime(page, node.dataset.side));
     else if (action === "close-card") apply(model.closeCard(page));
     else if (action === "submit") {
       api.submitDay(apiRequest, page, nowIso()).then(function (result) {
@@ -496,34 +499,42 @@ Promise.all([
     }
   });
 
-  root.addEventListener("input", function (event) {
-    const field = event.target.dataset.field;
+  let composing = false;
+
+  function writeField(target) {
+    const field = target.dataset.field;
     if (!field) return;
     if (screen === "login") {
-      if (field === "account") account = event.target.value;
-      if (field === "password") password = event.target.value;
+      if (field === "account") account = target.value;
+      if (field === "password") password = target.value;
       return;
     }
     if (screen === "me" && field === "note") {
-      meNote = event.target.value;
+      meNote = target.value;
       return;
     }
     if (screen !== "rooms" || !page) return;
     if (field === "filterStart" || field === "filterEnd") {
       const patch = {};
-      patch[field] = event.target.value.trim();
+      patch[field] = target.value.trim();
       apply(model.setFilter(page, patch));
-    } else {
-      const patch = {};
-      patch[field] = event.target.value;
-      apply(model.setCard(page, patch));
+      return;
     }
-    const again = root.querySelector('[data-field="' + field + '"]');
-    if (again) {
-      again.focus();
-      const length = again.value.length;
-      if (again.setSelectionRange) again.setSelectionRange(length, length);
-    }
+    const patch = {};
+    patch[field] = target.value;
+    page = model.setCard(page, patch);
+  }
+
+  root.addEventListener("compositionstart", function () {
+    composing = true;
+  });
+  root.addEventListener("compositionend", function (event) {
+    composing = false;
+    writeField(event.target);
+  });
+  root.addEventListener("input", function (event) {
+    if (composing || event.isComposing) return;
+    writeField(event.target);
   });
 
   paint();

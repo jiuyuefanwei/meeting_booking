@@ -336,7 +336,7 @@ function decorate(state) {
     bands: BANDS,
     wheelHours: WHEEL_HOURS,
     wheelMinutes: WHEEL_MINUTES,
-    sheetError: state.sheet === "start" || state.sheet === "end" ? state.sheetError || "" : ""
+    sheetError: state.sheet === "start" || state.sheet === "end" || state.sheet === "cardStart" || state.sheet === "cardEnd" ? state.sheetError || "" : ""
   });
 }
 
@@ -436,19 +436,63 @@ function openFilterSheet(state, name) {
   return setFilter(state, patch);
 }
 
+function wheelSeed(current) {
+  const hour = current ? current.slice(0, 2) : "08";
+  const minute = current ? current.slice(3, 5) : "00";
+  let hourIndex = WHEEL_HOURS.indexOf(hour);
+  let minuteIndex = WHEEL_MINUTES.indexOf(minute);
+  if (hourIndex < 0) {
+    hourIndex = 0;
+  }
+  if (minuteIndex < 0) {
+    minuteIndex = 0;
+  }
+  return {
+    pickHour: WHEEL_HOURS[hourIndex],
+    pickMinute: WHEEL_MINUTES[minuteIndex],
+    hourTop: hourIndex * 44,
+    minuteTop: minuteIndex * 44
+  };
+}
+
+function openCardTime(state, side) {
+  if (!state.card) {
+    return state;
+  }
+  const name = side === "end" ? "cardEnd" : "cardStart";
+  if (state.sheet === name) {
+    return setFilter(state, { sheet: "", sheetError: "" });
+  }
+  const current = side === "end" ? state.card.end : state.card.start;
+  return setFilter(state, Object.assign({ sheet: name, sheetError: "" }, wheelSeed(current)));
+}
+
 function confirmFilterTime(state, hour, minute) {
   const next = String(hour) + ":" + String(minute);
   const picked = { pickHour: String(hour), pickMinute: String(minute) };
+  const cardSheet = state.sheet === "cardStart" || state.sheet === "cardEnd";
   if (next > "22:00") {
     return setFilter(state, Object.assign({ sheetError: "最晚到 22:00" }, picked));
   }
-  const start = state.sheet === "start" ? next : state.filterStart;
-  const end = state.sheet === "end" ? next : state.filterEnd;
+  const start = cardSheet
+    ? (state.sheet === "cardStart" ? next : state.card.start)
+    : (state.sheet === "start" ? next : state.filterStart);
+  const end = cardSheet
+    ? (state.sheet === "cardEnd" ? next : state.card.end)
+    : (state.sheet === "end" ? next : state.filterEnd);
   if (start && end && end <= start) {
     return setFilter(state, Object.assign({ sheetError: "结束时间要晚于开始时间" }, picked));
   }
   if ((start && (start < "08:00" || start > "22:00")) || (end && (end < "08:00" || end > "22:00"))) {
     return setFilter(state, Object.assign({ sheetError: "请选 08:00 到 22:00" }, picked));
+  }
+  if (cardSheet) {
+    return decorate(Object.assign({}, state, {
+      card: Object.assign({}, state.card, { start: start, end: end }),
+      sheet: "",
+      sheetError: "",
+      error: ""
+    }, picked));
   }
   return setFilter(state, Object.assign({
     filterStart: start,
@@ -459,6 +503,15 @@ function confirmFilterTime(state, hour, minute) {
 }
 
 function clearFilterSide(state) {
+  if (state.sheet === "cardStart" || state.sheet === "cardEnd") {
+    const card = Object.assign({}, state.card);
+    if (state.sheet === "cardStart") {
+      card.start = "";
+    } else {
+      card.end = "";
+    }
+    return decorate(Object.assign({}, state, { card: card, sheet: "", sheetError: "", error: "" }));
+  }
   const patch = { sheet: "", sheetError: "" };
   if (state.sheet === "start") {
     patch.filterStart = "";
@@ -470,6 +523,7 @@ function clearFilterSide(state) {
 
 function detailOf(booking) {
   return {
+    timeText: monthDay(booking.date) + " " + booking.start + "–" + booking.end,
     bookerName: booking.bookerName,
     qq: booking.qq,
     reason: booking.reason
@@ -501,7 +555,6 @@ function openFromTimeline(state, name) {
       room: room.name,
       start: bothTimes ? state.filterStart : "",
       end: bothTimes ? state.filterEnd : "",
-      editingTime: false,
       bookerName: cardUser(state).bookerName,
       qq: cardUser(state).qq,
       reason: ""
@@ -523,7 +576,6 @@ function openFromFilter(state, name) {
       room: row.name,
       start: state.filterStart,
       end: state.filterEnd,
-      editingTime: false,
       bookerName: cardUser(state).bookerName,
       qq: cardUser(state).qq,
       reason: ""
@@ -673,6 +725,7 @@ module.exports = {
   setView: setView,
   setFilter: setFilter,
   openFilterSheet: openFilterSheet,
+  openCardTime: openCardTime,
   confirmFilterTime: confirmFilterTime,
   clearFilterSide: clearFilterSide,
   openEvent: openEvent,

@@ -7,7 +7,7 @@ page {
 .screen {
   height: 100%;
   background: #f4f7f7;
-  padding: 4px 16px 0;
+  padding: 0 16px 0;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -34,6 +34,10 @@ page {
 .editor,
 .fail {
   flex: none;
+}
+
+.screen > .hello {
+  margin-top: 12px;
 }
 
 .hello {
@@ -152,12 +156,19 @@ page {
 }
 
 .hint {
+  position: relative;
+  z-index: 2;
   margin: 8px 4px 0;
   font-size: 12px;
   color: #667085;
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.q-wrap {
+  position: relative;
+  flex: none;
 }
 
 .q {
@@ -174,7 +185,17 @@ page {
 }
 
 .help {
-  margin: 8px 4px 0;
+  position: absolute;
+  left: 0;
+  top: 24px;
+  z-index: 3;
+  width: 220px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid #e6e6e6;
+  border-radius: 8px;
   font-size: 12px;
   line-height: 1.45;
   color: #667085;
@@ -288,10 +309,9 @@ page {
 }
 
 .clock {
-  flex: 1;
-  min-width: 0;
+  flex: none;
   height: 40px;
-  padding: 0 6px;
+  padding: 0 8px;
   box-sizing: border-box;
 }
 
@@ -353,7 +373,10 @@ page {
 }
 
 .menu {
+  flex: 1;
+  min-width: 0;
   padding: 0 8px;
+  box-sizing: border-box;
 }
 
 .x {
@@ -612,6 +635,7 @@ page {
 }
 
 .mask.sheet-mask {
+  z-index: 3;
   align-items: flex-end;
   justify-content: flex-end;
   padding: 0;
@@ -667,20 +691,26 @@ page {
   box-sizing: border-box;
 }
 
-.box.gap {
-  margin-top: 8px;
+.time-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.box.time {
-  color: #005767;
-  font-weight: 600;
+.time-side {
+  flex: 1;
+  height: 44px;
   justify-content: space-between;
 }
 
-.edit {
-  font-size: 13px;
-  font-weight: 400;
-  color: #005767;
+.side-k {
+  color: #667085;
+  font-size: 14px;
+}
+
+.dash {
+  flex: none;
+  color: #667085;
 }
 
 .area {

@@ -47,9 +47,11 @@
   <view class="fail" wx:if="{{error && !card}}">{{error}}</view>
   <view class="hint">
     <text>点击色块，查看借用者详情</text>
-    <view class="q" catchtap="toggleHelp">?</view>
+    <view class="q-wrap">
+      <view class="q" catchtap="toggleHelp">?</view>
+      <view class="help" wx:if="{{helpOpen}}" catchtap="noop">{{help}}</view>
+    </view>
   </view>
-  <view class="help" wx:if="{{helpOpen}}">{{help}}</view>
   <view class="hours">
     <text wx:for="{{hours}}" wx:key="label" class="{{item.anchor}}" style="left: {{item.left}};">{{item.label}}</text>
   </view>
@@ -82,8 +84,8 @@
 
 <view class="mask sheet-mask" wx:if="{{sheet}}" bindtap="closeSheet">
   <view class="sheet" catchtap="noop">
-    <block wx:if="{{sheet === 'start' || sheet === 'end'}}">
-      <view class="sheet-title">{{sheet === 'start' ? '开始时间' : '结束时间'}}</view>
+    <block wx:if="{{sheet === 'start' || sheet === 'end' || sheet === 'cardStart' || sheet === 'cardEnd'}}">
+      <view class="sheet-title">{{sheet === 'start' || sheet === 'cardStart' ? '开始时间' : '结束时间'}}</view>
       <view class="win">
         <view class="band"></view>
         <view class="wheels">
@@ -125,6 +127,7 @@
 
 <view class="mask" wx:if="{{detail}}" bindtap="closeDetail">
   <view class="dialog" catchtap="noop">
+    <view class="line"><text class="k">时间</text><text>{{detail.timeText}}</text></view>
     <view class="line"><text class="k">借用者</text><text>{{detail.bookerName}}</text></view>
     <view class="line"><text class="k">QQ</text><text>{{detail.qq}}</text></view>
     <view class="line"><text class="k">借用原因</text><text>{{detail.reason}}</text></view>
@@ -137,13 +140,16 @@
     <view class="sub">{{dateLine}}</view>
     <view class="field">
       <text class="label">时间段</text>
-      <block wx:if="{{card.editingTime}}">
-        <input class="box" placeholder="14:00" value="{{card.start}}" bindinput="changeStart" />
-        <input class="box gap" placeholder="16:00" value="{{card.end}}" bindinput="changeEnd" />
-      </block>
-      <view wx:else class="box time" bindtap="editTime">
-        <text>{{card.start && card.end ? card.start + ' – ' + card.end : ''}}</text>
-        <text class="edit">点击修改</text>
+      <view class="time-row">
+        <view class="box time-side" catchtap="openCardTime" data-side="start">
+          <text class="side-k">开始</text>
+          <text wx:if="{{card.start}}">{{card.start}}</text>
+        </view>
+        <text class="dash">–</text>
+        <view class="box time-side" catchtap="openCardTime" data-side="end">
+          <text class="side-k">结束</text>
+          <text wx:if="{{card.end}}">{{card.end}}</text>
+        </view>
       </view>
     </view>
     <view class="field">
@@ -156,7 +162,7 @@
     </view>
     <view class="field">
       <text class="label">借用原因</text>
-      <textarea class="area" placeholder="请填写借用原因" placeholder-class="placeholder" value="{{card.reason}}" bindinput="changeReason" />
+      <textarea class="area" placeholder="请填写借用原因" placeholder-class="placeholder" bindinput="changeReason" />
     </view>
     <view class="submit" bindtap="submitCard">提交</view>
     <view class="fail" wx:if="{{error}}">{{error}}</view>
