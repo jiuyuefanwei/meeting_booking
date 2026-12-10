@@ -4,16 +4,19 @@ const session = require("../login/session.js");
 Page({
   data: {
     mode: "home",
+    statusBarHeight: 20,
     name: "张老师",
     qq: "10086001",
     violations: 1,
     blacklist: "未停约",
     account: "T1001",
-    appeal: model.APPEAL,
-    note: "",
-    doneText: "",
-    initial: "张",
-    statusBarHeight: 20
+    explainOpen: false,
+    noteFirst: model.VIOLATION_NOTE_FIRST,
+    noteSecond: model.VIOLATION_NOTE_SECOND,
+    feedbacks: [],
+    draft: { title: "", content: "", phone: "" },
+    images: [],
+    formError: ""
   },
 
   onLoad() {
@@ -26,25 +29,99 @@ Page({
       return;
     }
     const stored = getApp().globalData || {};
-    const next = model.profile(stored);
-    this.setData(Object.assign({ initial: (next.name || "张").slice(0, 1) }, next));
+    this.setData(Object.assign({}, model.profile(stored), { feedbacks: model.loadFeedback() }));
   },
 
-  openAppeal() {
-    this.setData({ mode: "appeal" });
+  openExplain() {
+    this.setData({ explainOpen: true });
   },
 
-  closeAppeal() {
-    this.setData({ mode: "home", doneText: "", note: "" });
+  closeExplain() {
+    this.setData({ explainOpen: false });
   },
 
-  onNote(event) {
-    this.setData({ note: event.detail.value });
+  noop() {},
+
+  openFeedback() {
+    this.setData({ mode: "feedback", feedbacks: model.loadFeedback() });
   },
 
-  submitAppeal() {
-    const result = model.submitAppeal();
-    this.setData({ doneText: result.text });
+  backHome() {
+    this.setData({ mode: "home" });
+  },
+
+  openNew() {
+    this.setData({
+      mode: "new",
+      draft: { title: "", content: "", phone: "" },
+      images: [],
+      formError: ""
+    });
+  },
+
+  backList() {
+    this.setData({ mode: "feedback" });
+  },
+
+  onTitle(event) {
+    this.setData({ "draft.title": event.detail.value, formError: "" });
+  },
+
+  onContent(event) {
+    this.setData({ "draft.content": event.detail.value, formError: "" });
+  },
+
+  onPhone(event) {
+    this.setData({ "draft.phone": event.detail.value, formError: "" });
+  },
+
+  pickImages() {
+    const rest = 4 - this.data.images.length;
+    if (rest <= 0) {
+      return;
+    }
+    const self = this;
+    wx.chooseMedia({
+      count: rest,
+      mediaType: ["image"],
+      sourceType: ["album", "camera"],
+      success(res) {
+        const files = res.tempFiles || [];
+        const added = files.map(function (file, index) {
+          return { id: Date.now() + "-" + index, path: file.tempFilePath };
+        });
+        self.setData({ images: self.data.images.concat(added) });
+      }
+    });
+  },
+
+  removeImage(event) {
+    const index = Number(event.currentTarget.dataset.index);
+    const next = this.data.images.slice();
+    next.splice(index, 1);
+    this.setData({ images: next });
+  },
+
+  submitFeedback() {
+    const draft = this.data.draft || {};
+    const title = (draft.title || "").trim();
+    const content = (draft.content || "").trim();
+    if (!title) {
+      this.setData({ formError: "请填写标题" });
+      return;
+    }
+    if (!content) {
+      this.setData({ formError: "请填写反馈内容" });
+      return;
+    }
+    const next = model.addFeedback({
+      title: title,
+      content: content,
+      phone: (draft.phone || "").trim(),
+      images: this.data.images.map(function (item) { return item.path; }),
+      createdAt: Date.now()
+    });
+    this.setData({ mode: "feedback", feedbacks: next, formError: "" });
   },
 
   logout() {

@@ -1,5 +1,7 @@
-const APPEAL = "12 月 1 日 7091 超时未扫码";
-const APPEAL_DONE = "已提交，待处理";
+const VIOLATION_NOTE_FIRST = "超时15分钟未扫码时，违约次数加 1。";
+const VIOLATION_NOTE_SECOND = "当违约次数累计7次，加入黑名单7天。每学期初次数重置。";
+const STATUS_PENDING = "待处理";
+const FEEDBACK_KEY = "me_feedback";
 
 function profile(session) {
   const stored = session || {};
@@ -8,18 +10,44 @@ function profile(session) {
     qq: stored.qq || "10086001",
     violations: 1,
     blacklist: "未停约",
-    account: stored.account || "T1001",
-    appeal: APPEAL
+    account: stored.account || "T1001"
   };
 }
 
-function submitAppeal() {
-  return { done: true, text: APPEAL_DONE };
+function loadFeedback() {
+  try {
+    const list = wx.getStorageSync(FEEDBACK_KEY);
+    return Array.isArray(list) ? list : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function addFeedback(item) {
+  const list = loadFeedback();
+  const entry = {
+    id: "f" + Date.now(),
+    title: item.title,
+    content: item.content,
+    phone: item.phone,
+    images: item.images || [],
+    status: STATUS_PENDING,
+    createdAt: item.createdAt || 0
+  };
+  const next = [entry].concat(list);
+  try {
+    wx.setStorageSync(FEEDBACK_KEY, next);
+  } catch (error) {
+    return list;
+  }
+  return next;
 }
 
 module.exports = {
-  APPEAL: APPEAL,
-  APPEAL_DONE: APPEAL_DONE,
+  VIOLATION_NOTE_FIRST: VIOLATION_NOTE_FIRST,
+  VIOLATION_NOTE_SECOND: VIOLATION_NOTE_SECOND,
+  STATUS_PENDING: STATUS_PENDING,
   profile: profile,
-  submitAppeal: submitAppeal
+  loadFeedback: loadFeedback,
+  addFeedback: addFeedback
 };

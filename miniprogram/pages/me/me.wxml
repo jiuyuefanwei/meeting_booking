@@ -1,34 +1,83 @@
 <view class="screen" wx:if="{{mode === 'home'}}">
-  <view class="status-gap" style="height: {{statusBarHeight}}px"></view>
-  <scroll-view class="list-scroll" scroll-y>
-  <view class="who">
-    <view class="avatar">{{initial}}</view>
-    <view>
-      <view class="hello">{{name}}</view>
-      <view class="sub">{{account}}</view>
+  <scroll-view class="scroll" scroll-y>
+    <view class="body" style="padding-top: {{statusBarHeight + 12}}px">
+      <view class="who">
+        <view class="name">{{name}}</view>
+        <view class="sub">{{account}}</view>
+      </view>
+      <view class="card">
+        <view class="line">
+          <text class="k">QQ号</text>
+          <text class="v">{{qq}}</text>
+        </view>
+        <view class="line">
+          <text class="k">违约次数</text>
+          <view class="v-wrap">
+            <text class="v">{{violations}}</text>
+            <view class="bang" catchtap="openExplain">!</view>
+          </view>
+        </view>
+        <view class="line">
+          <text class="k">停约</text>
+          <text class="v">{{blacklist}}</text>
+        </view>
+        <view class="line">
+          <text class="k">账号</text>
+          <text class="v">{{account}}</text>
+        </view>
+      </view>
+      <view class="btn ghost" bindtap="openFeedback">反馈</view>
+      <view class="btn ghost" bindtap="logout">退出登录</view>
     </view>
-  </view>
-  <view class="sheet">
-    <view class="line"><text class="k">QQ</text><text>{{qq}}</text></view>
-    <view class="line"><text class="k">违约次数</text><text>{{violations}}</text></view>
-    <view class="line"><text class="k">停约</text><text>{{blacklist}}</text></view>
-    <view class="line"><text class="k">账号</text><text>{{account}}</text></view>
-  </view>
-  <view class="btn ghost" bindtap="openAppeal">申诉</view>
-  <view class="btn ghost" bindtap="logout">退出登录</view>
   </scroll-view>
 </view>
 
-<view class="screen" wx:if="{{mode === 'appeal'}}">
-  <view class="status-gap" style="height: {{statusBarHeight}}px"></view>
-  <scroll-view class="list-scroll" scroll-y>
-  <view class="back" bindtap="closeAppeal">‹ 返回</view>
-  <view class="hello">申诉</view>
-  <block wx:if="{{!doneText}}">
-    <view class="sheet note">{{appeal}}</view>
-    <textarea class="area" placeholder="说明" placeholder-class="placeholder" value="{{note}}" bindinput="onNote" />
-    <view class="btn" bindtap="submitAppeal">提交</view>
-  </block>
-  <view class="sheet note" wx:else>{{doneText}}</view>
+<view class="screen" wx:if="{{mode === 'feedback'}}">
+  <scroll-view class="scroll" scroll-y>
+    <view class="body" style="padding-top: {{statusBarHeight + 12}}px">
+      <view class="back" bindtap="backHome">‹ 返回</view>
+      <view class="title">反馈</view>
+      <view class="btn" bindtap="openNew">新建反馈</view>
+      <view class="card items" wx:if="{{feedbacks.length}}">
+        <view class="item" wx:for="{{feedbacks}}" wx:key="id">
+          <text class="item-title">{{item.title}}</text>
+          <text class="item-status">{{item.status}}</text>
+        </view>
+      </view>
+      <view class="empty" wx:else>还没有反馈</view>
+    </view>
   </scroll-view>
+</view>
+
+<view class="screen" wx:if="{{mode === 'new'}}">
+  <scroll-view class="scroll" scroll-y>
+    <view class="body" style="padding-top: {{statusBarHeight + 12}}px">
+      <view class="back" bindtap="backList">‹ 返回</view>
+      <view class="title">新建反馈</view>
+      <text class="label">标题</text>
+      <input class="field" placeholder="请输入标题" placeholder-class="placeholder" value="{{draft.title}}" bindinput="onTitle" />
+      <text class="label">反馈内容</text>
+      <textarea class="area" placeholder="请输入反馈内容" placeholder-class="placeholder" value="{{draft.content}}" bindinput="onContent" />
+      <text class="label">联系电话</text>
+      <input class="field" placeholder="请输入联系电话" placeholder-class="placeholder" value="{{draft.phone}}" bindinput="onPhone" />
+      <text class="label">图片</text>
+      <view class="shots">
+        <view class="shot" wx:for="{{images}}" wx:key="id">
+          <image class="shot-img" src="{{item.path}}" mode="aspectFill" />
+          <view class="shot-del" data-index="{{index}}" catchtap="removeImage">×</view>
+        </view>
+        <view class="shot shot-add" wx:if="{{images.length < 4}}" bindtap="pickImages">+</view>
+      </view>
+      <view class="error" wx:if="{{formError}}">{{formError}}</view>
+      <view class="btn" bindtap="submitFeedback">提交</view>
+    </view>
+  </scroll-view>
+</view>
+
+<view class="mask" wx:if="{{explainOpen}}" bindtap="closeExplain">
+  <view class="panel" catchtap="noop">
+    <view class="handle"></view>
+    <view class="note-line">{{noteFirst}}</view>
+    <view class="note-line">{{noteSecond}}</view>
+  </view>
 </view>
