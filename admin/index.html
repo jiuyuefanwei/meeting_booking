@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>7 楼会议室管理</title>
+<title>计算机学院会议室空间预约 管理端</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -62,13 +62,18 @@
   .notice { margin-bottom: 12px; color: #005767; }
   .mark { color: #667085; font-size: 14px; }
 </style>
+<link rel="stylesheet" href="src/console.css" />
 </head>
 <body>
+<noscript><p>请启用 JavaScript，以使用预约查看、强制释放和空间管理功能。</p></noscript>
 <div id="app"></div>
 <script src="src/demo.js"></script>
+<script src="src/console.js"></script>
 <script>
 const demo = window.AdminDemo;
-let state = demo.createState();
+const consoleModel = window.AdminConsole;
+let state = consoleModel.initialState(demo.createState(), { getItem: key => window.localStorage.getItem(key) });
+let roomDraft = null;
 const app = document.getElementById("app");
 
 function draw() {
@@ -76,36 +81,11 @@ function draw() {
   bind();
 }
 
-function loginView() {
-  return '<div class="login"><form class="panel" id="login-form"><h1>7 楼会议室管理</h1><input name="account" type="text" placeholder="账号" /><input name="password" type="password" placeholder="密码" /><button class="primary" type="submit">登录</button></form></div>';
-}
-
-function shell() {
-  const nav = ["reservations", "appeals", "accounts", "rooms"].map(function (page) {
-    const label = { reservations: "预约", appeals: "申诉", accounts: "账号", rooms: "教室" }[page];
-    return '<button type="button" data-page="' + page + '" class="' + (state.page === page ? "on" : "") + '">' + label + "</button>";
-  }).join("");
-  return '<div class="shell"><aside class="side">' + nav + '</aside><main class="main"><div class="card">' + body() + "</div></main></div>";
-}
-
 function body() {
   if (state.page === "reservations") return reservations();
   if (state.page === "appeals") return appeals();
   if (state.page === "accounts") return accounts();
   return rooms();
-}
-
-function reservations() {
-  const rows = state.rows[state.date] || [];
-  const selected = rows.filter(function (row) { return row.id === state.selectedId; })[0];
-  const table = rows.map(function (row) {
-    return "<tr class=\"pick\" data-id=\"" + row.id + "\"><td>" + row.room + "</td><td>" + row.time + "</td><td>" + row.booker + "</td><td>" + row.status + (row.violation ? "<div>已记违约</div>" : "") + "</td></tr>";
-  }).join("");
-  let form = "";
-  if (selected) {
-    form = '<div class="release"><input id="reason" type="text" placeholder="释放原因" value="' + escapeAttr(state.releaseReason) + '" /><label class="check"><input id="mark" type="checkbox"' + (state.markViolation ? " checked" : "") + " />记 1 次违约</label><button class=\"primary\" id=\"release\" type=\"button\">强制释放</button>" + (state.error ? '<div class="error">' + state.error + "</div>" : "") + "</div>";
-  }
-  return '<div class="tools"><input id="date" type="date" value="' + state.date + '" /></div><table><thead><tr><th>房间</th><th>时间</th><th>借用者</th><th>状态</th></tr></thead><tbody>' + table + "</tbody></table>" + form;
 }
 
 function appeals() {
@@ -126,23 +106,13 @@ function accounts() {
   return (state.notice ? '<div class="notice">' + state.notice + "</div>" : "") + lines + '<button class="secondary" id="clear" type="button">本学期次数清零</button>';
 }
 
-function rooms() {
-  return state.rooms.map(function (room) {
-    return '<div class="rowline"><span>' + room.name + '</span><span><input data-room="' + room.name + '" type="text" value="' + escapeAttr(room.password) + '" /> <button type="button" data-save="' + room.name + '">保存</button>' + (room.saved ? '<span class="mark">已更新</span>' : "") + "</span></div>";
-  }).join("");
-}
-
-function escapeAttr(value) {
-  return String(value).replace(/"/g, "&quot;");
-}
-
 function bind() {
   const form = document.getElementById("login-form");
   if (form) {
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       const data = new FormData(form);
-      state = demo.login(state, data.get("account"), data.get("password"));
+      state = Object.assign({}, demo.login(state, data.get("account"), data.get("password")), { operator: String(data.get("account") || "").trim() });
       draw();
     });
   }
@@ -180,7 +150,9 @@ function bind() {
   const release = document.getElementById("release");
   if (release) {
     release.addEventListener("click", function () {
-      state = demo.release(state);
+      const next = consoleModel.release(state);
+      if (next.error) state = next;
+      else if (!saveOwnedState(next)) state = Object.assign({}, state, { error: "保存失败，请检查浏览器存储空间后重试" });
       draw();
     });
   }
@@ -221,20 +193,13 @@ function bind() {
       draw();
     });
   }
-  app.querySelectorAll("[data-room]").forEach(function (input) {
-    input.addEventListener("input", function () {
-      state = demo.setRoomPassword(state, input.dataset.room, input.value);
-    });
-  });
-  app.querySelectorAll("[data-save]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      state = demo.saveRoom(state, button.dataset.save);
-      draw();
-    });
-  });
+  const addRoom = document.getElementById('new-room');
+  if (addRoom) addRoom.onclick = function () { openRoomDrawer(null); };
+  app.querySelectorAll('[data-edit-room]').forEach(function (button) { button.onclick = function () { openRoomDrawer(button.dataset.editRoom); }; });
 }
 
-draw();
 </script>
+<script src="src/console-views.js"></script>
+<script>draw();</script>
 </body>
 </html>
