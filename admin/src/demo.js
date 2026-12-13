@@ -26,13 +26,32 @@
         ]
       },
       appeals: [
-        { id: "a1", text: "张老师，12 月 1 日 7091 超时未扫码", status: "待处理", closed: false }
+        {
+          id: "a1",
+          title: "门锁打不开",
+          content: "昨天下午 7091 门口的锁转了几下都打不开",
+          phone: "13800001111",
+          images: 0,
+          status: "待处理",
+          closed: false
+        },
+        {
+          id: "a2",
+          title: "空调没有冷风",
+          content: "7060 空调开着，风是热的",
+          phone: "13800002222",
+          images: 0,
+          status: "待处理",
+          closed: false
+        }
       ],
       accounts: [
-        { id: "T1001", name: "张老师", role: "教师", disabled: false, reset: false },
-        { id: "S2001", name: "李同学", role: "学生", disabled: false, reset: false },
-        { id: "S2002", name: "王同学", role: "学生管理员", disabled: false, reset: false }
+        { id: "T1001", name: "张老师", role: "教师", canBook: true, disabled: false, reset: false },
+        { id: "S2001", name: "李同学", role: "学生", canBook: false, disabled: false, reset: false },
+        { id: "S2002", name: "王同学", role: "学生", canBook: true, disabled: false, reset: false }
       ],
+      termCount: 1,
+      suspension: "已开始，清零后不缩短",
       rooms: ROOMS.map(function (name) {
         return { name: name, password: "", saved: false };
       })
@@ -114,16 +133,38 @@
   function promote(state, id) {
     return Object.assign({}, state, {
       accounts: state.accounts.map(function (item) {
+        if (item.id !== id || item.role !== "学生") {
+          return item;
+        }
+        return Object.assign({}, item, { canBook: true });
+      })
+    });
+  }
+
+  function cancelPromote(state, id) {
+    return Object.assign({}, state, {
+      accounts: state.accounts.map(function (item) {
+        if (item.id !== id || item.role !== "学生") {
+          return item;
+        }
+        return Object.assign({}, item, { canBook: false });
+      })
+    });
+  }
+
+  function restoreAccount(state, id) {
+    return Object.assign({}, state, {
+      accounts: state.accounts.map(function (item) {
         if (item.id !== id) {
           return item;
         }
-        return Object.assign({}, item, { role: "学生管理员" });
+        return Object.assign({}, item, { disabled: false });
       })
     });
   }
 
   function clearTerm(state) {
-    return Object.assign({}, state, { notice: "已清零" });
+    return Object.assign({}, state, { notice: "已清零", termCount: 0 });
   }
 
   function setRoomPassword(state, name, password) {
@@ -160,6 +201,8 @@
     disableAccount: disableAccount,
     resetPassword: resetPassword,
     promote: promote,
+    cancelPromote: cancelPromote,
+    restoreAccount: restoreAccount,
     clearTerm: clearTerm,
     setRoomPassword: setRoomPassword,
     saveRoom: saveRoom

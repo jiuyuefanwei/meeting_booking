@@ -49,7 +49,7 @@
   }
   .side .on { background: #004652; }
   .main { flex: 1; padding: 24px; }
-  .card { background: #fff; border-radius: 12px; padding: 16px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 12px 8px; border-top: 1px solid #e6e6e6; font-size: 16px; }
   tr.pick { cursor: pointer; }
@@ -61,6 +61,49 @@
   .rowline { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid #e6e6e6; }
   .notice { margin-bottom: 12px; color: #005767; }
   .mark { color: #667085; font-size: 14px; }
+  .section-title { margin: 0 0 12px; font-size: 20px; font-weight: 600; color: #1a1a1a; }
+  .hint { margin: 0 0 8px; color: #667085; font-size: 14px; }
+  .appeal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px solid #e6e6e6;
+  }
+  .appeal-main { min-width: 0; flex: 1; }
+  .appeal-main .mark { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .appeal-side { display: flex; align-items: center; gap: 12px; flex: none; }
+  .appeal .actions { display: flex; gap: 8px; }
+  .line-btn {
+    height: 44px;
+    border-radius: 8px;
+    font-size: 16px;
+    padding: 0 12px;
+    cursor: pointer;
+    border: 1px solid #005767;
+    background: #fff;
+    color: #005767;
+    white-space: nowrap;
+  }
+  .person {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px solid #e6e6e6;
+  }
+  .person-main { min-width: 0; }
+  .person-main .mark { white-space: nowrap; }
+  .person .actions { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 8px; flex: none; }
+  .term {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 16px;
+  }
 </style>
 <link rel="stylesheet" href="src/console.css" />
 </head>
@@ -89,21 +132,37 @@ function body() {
 }
 
 function appeals() {
-  return state.appeals.map(function (item) {
-    if (item.closed) {
-      return '<div class="rowline"><span>' + item.status + "</span></div>";
-    }
-    return '<div class="rowline"><span>' + item.text + "，" + item.status + '</span><span><button type="button" data-keep="' + item.id + '">维持</button> <button type="button" data-drop="' + item.id + '">撤销</button></span></div>';
+  const lines = state.appeals.map(function (item) {
+    const actions = item.status === "待处理"
+      ? '<div class="actions"><button type="button" class="line-btn" data-pass="' + item.id + '">已通过</button><button type="button" class="line-btn" data-reject="' + item.id + '">已驳回</button></div>'
+      : "";
+    return '<div class="appeal"><div class="appeal-main"><div>' + escapeText(item.title) + '</div><div class="mark">' + escapeText(item.content) + '</div></div><div class="appeal-side"><span class="mark">' + escapeText(item.status) + "</span>" + actions + "</div></div>";
   }).join("");
+  return '<h2 class="section-title">申诉审核与处理</h2>' + lines;
 }
 
 function accounts() {
-  const lines = state.accounts.map(function (item) {
-    const promote = item.id === "S2001" ? '<button type="button" data-promote="' + item.id + '">指定为学生管理员</button>' : "";
-    const marks = (item.disabled ? '<span class="mark">已停用</span>' : "") + (item.reset ? '<span class="mark">已重置</span>' : "");
-    return '<div class="rowline"><span>' + item.name + item.role + marks + '</span><span><button type="button" data-disable="' + item.id + '">停用</button> <button type="button" data-reset="' + item.id + '">重置密码</button> ' + promote + "</span></div>";
+  const rows = state.accounts.map(function (item) {
+    const right = item.canBook ? "可预约" : "不可预约";
+    const status = item.disabled ? "停用" : "正常";
+    const resetMark = item.reset ? " · 已重置" : "";
+    const power = item.disabled
+      ? '<button type="button" class="line-btn" data-restore="' + item.id + '">恢复</button>'
+      : '<button type="button" class="line-btn" data-disable="' + item.id + '">停用</button>';
+    let assign = "";
+    if (item.role === "学生" && item.canBook) {
+      assign = '<button type="button" class="line-btn" data-unpromote="' + item.id + '">取消指定</button>';
+    } else if (item.role === "学生") {
+      assign = '<button type="button" class="line-btn" data-promote="' + item.id + '">指定为学生管理员</button>';
+    }
+    return '<div class="person"><div class="person-main"><div>' + escapeText(item.name) + '</div><div class="mark">' + escapeText(item.id) + " · " + escapeText(item.role) + " · " + right + " · " + status + resetMark + '</div></div><div class="actions">' + power + '<button type="button" class="line-btn" data-reset="' + item.id + '">重置密码</button>' + assign + "</div></div>";
   }).join("");
-  return (state.notice ? '<div class="notice">' + state.notice + "</div>" : "") + lines + '<button class="secondary" id="clear" type="button">本学期次数清零</button>';
+  const cleared = state.notice ? '<span class="notice">' + escapeText(state.notice) + "</span>" : "";
+  return '<h2 class="section-title">用户权限管理</h2>' + rows + '<div class="term"><div>当前累计 ' + state.termCount + " " + cleared + '</div><button class="secondary" id="clear" type="button">本学期次数清零</button></div>';
+}
+
+function escapeText(value) {
+  return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function bind() {
@@ -156,21 +215,27 @@ function bind() {
       draw();
     });
   }
-  app.querySelectorAll("[data-keep]").forEach(function (button) {
+  app.querySelectorAll("[data-pass]").forEach(function (button) {
     button.addEventListener("click", function () {
-      state = demo.decideAppeal(state, button.dataset.keep, "维持");
+      state = demo.decideAppeal(state, button.dataset.pass, "已通过");
       draw();
     });
   });
-  app.querySelectorAll("[data-drop]").forEach(function (button) {
+  app.querySelectorAll("[data-reject]").forEach(function (button) {
     button.addEventListener("click", function () {
-      state = demo.decideAppeal(state, button.dataset.drop, "撤销");
+      state = demo.decideAppeal(state, button.dataset.reject, "已驳回");
       draw();
     });
   });
   app.querySelectorAll("[data-disable]").forEach(function (button) {
     button.addEventListener("click", function () {
       state = demo.disableAccount(state, button.dataset.disable);
+      draw();
+    });
+  });
+  app.querySelectorAll("[data-restore]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      state = demo.restoreAccount(state, button.dataset.restore);
       draw();
     });
   });
@@ -183,6 +248,12 @@ function bind() {
   app.querySelectorAll("[data-promote]").forEach(function (button) {
     button.addEventListener("click", function () {
       state = demo.promote(state, button.dataset.promote);
+      draw();
+    });
+  });
+  app.querySelectorAll("[data-unpromote]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      state = demo.cancelPromote(state, button.dataset.unpromote);
       draw();
     });
   });
