@@ -98,6 +98,12 @@ function render(page) {
   }
   if (page.sheet === "start" || page.sheet === "end" || page.sheet === "cardStart" || page.sheet === "cardEnd") {
     timeSheet = '<div class="mask sheet-mask" data-action="close-sheet"><div class="sheet" data-action="noop"><div class="sheet-title">' + (page.sheet === "start" || page.sheet === "cardStart" ? "开始时间" : "结束时间") + '</div><div class="win"><div class="band"></div><div class="wheels">' + wheel(page.wheelHours, "hour") + wheel(page.wheelMinutes, "minute") + '</div></div><div class="foot"><button class="ghost" type="button" data-action="clear-one">清除</button><button class="go" type="button" data-action="confirm-time">确定</button></div>' + (page.sheetError ? '<p class="err">' + esc(page.sheetError) + "</p>" : "") + "</div></div>";
+  } else if (page.sheet === "borrower") {
+    timeSheet = '<div class="mask sheet-mask" data-action="close-sheet"><div class="sheet people" data-action="noop"><div class="sheet-title">借用者</div><input class="search" data-field="borrowerQuery" placeholder="姓名、学号或工号" value="' + esc(page.borrowerQuery || "") + '"><div class="people-list">' + page.borrowers.map(function (person) {
+      const mark = person.on ? '<i class="check"></i>' : (person.tag ? '<span class="tag">' + esc(person.tag) + "</span>" : "");
+      const pick = person.disabled ? "" : ' data-action="pick-borrower" data-account="' + esc(person.account) + '"';
+      return '<button type="button" class="person' + (person.on ? " on" : "") + (person.disabled ? " off" : "") + '"' + pick + '><i class="avatar">' + esc(person.initial) + '</i><span class="who"><b class="name">' + esc(person.name) + '</b><span class="pid">' + esc(person.account) + "</span></span>" + mark + "</button>";
+    }).join("") + '</div><div class="sheet-foot"><button class="submit" type="button" data-action="confirm-borrower">确定</button></div></div></div>';
   } else if (page.sheet === "count") {
     overlay += '<div class="mask sheet-mask" data-action="close-sheet"><div class="sheet" data-action="noop"><div class="sheet-title">人数</div>' + page.bands.map(function (item) {
       return '<button class="choice' + (page.band === item.id ? " on" : "") + '" type="button" data-action="band" data-id="' + esc(item.id) + '">' + esc(item.label) + "</button>";
@@ -115,13 +121,13 @@ function render(page) {
       return '<button class="box time-side" type="button" data-action="open-card-time" data-side="' + which + '"><span class="side-k">' + label + "</span>" + (value ? "<span>" + esc(value) + "</span>" : "") + "</button>";
     }
     const time = '<div class="time-row">' + side("start", page.card.start, "开始") + '<span class="dash">–</span>' + side("end", page.card.end, "结束") + "</div>";
-    overlay += '<div class="mask" data-action="close-card"><div class="dialog" data-action="noop"><div class="hello">预约 ' + esc(page.card.room) + '</div><div class="sub">' + esc(page.dateLine) + '</div><div class="field"><span class="label">时间段</span>' + time + '</div><div class="field"><span class="label">借用者</span><input class="box" data-field="bookerName" value="' + esc(page.card.bookerName) + '"></div><div class="field"><span class="label">QQ</span><input class="box" data-field="qq" value="' + esc(page.card.qq) + '"></div><div class="field"><span class="label">借用原因</span><textarea class="area" data-field="reason" placeholder="请填写借用原因">' + esc(page.card.reason) + '</textarea></div><div class="submit" data-action="submit">提交</div>' + (page.error ? '<div class="fail">' + esc(page.error) + "</div>" : "") + "</div></div>";
+    overlay += '<div class="mask" data-action="close-card"><div class="dialog" data-action="noop"><div class="hello">预约 ' + esc(page.card.room) + '</div><div class="sub">' + esc(page.dateLine) + '</div><div class="field"><span class="label">时间段</span>' + time + '</div><div class="field"><span class="label">借用者</span><button class="box borrower" type="button" data-action="open-borrower"><span class="picked"><b class="picked-name">' + esc(page.card.bookerName) + '</b> <span class="picked-id">' + esc(page.card.bookerAccount || "") + '</span></span><i class="caret"></i></button></div><div class="field"><span class="label">QQ</span><input class="box" data-field="qq" value="' + esc(page.card.qq) + '"></div><div class="field"><span class="label">借用原因</span><textarea class="area" data-field="reason" placeholder="请填写借用原因">' + esc(page.card.reason) + '</textarea></div><div class="submit" data-action="submit">提交</div>' + (page.error ? '<div class="fail">' + esc(page.error) + "</div>" : "") + "</div></div>";
   }
   return '<div class="screen" data-action="blank">' + head + '<div class="week">' + days + "</div>" + body + '<div class="list-scroll">' + list + "</div></div>" + overlay + timeSheet;
 }
 
 const TITLES = { login: "登录", rooms: "空间预约", reservations: "预约记录", me: "我的" };
-const ROOMS_EXTRA = ".status-gap{height:44px;flex:none;}.card-screen,.mask{position:absolute;}.week{overflow-x:auto;height:auto;scrollbar-width:none;}.week::-webkit-scrollbar{display:none;}.hours span{position:absolute;top:0;line-height:14px;white-space:nowrap;font-size:10px;}.hours span.mid{transform:translateX(-50%);}.hours span.start{transform:none;}.list-scroll{overflow-y:auto;scrollbar-width:none;}.list-scroll::-webkit-scrollbar{display:none;}button.clock,button.menu,button.x,button.ghost,button.go,button.choice{border:0;background:transparent;padding:0;cursor:pointer;font-family:inherit;color:inherit;}button.go{background:#005767;color:#fff;}button.ghost{border:1px solid #d5e0e2;}button.choice{width:100%;border-top:1px solid #e6e6e6;background:#fff;}.clock svg,.menu svg{flex:none;}.col{overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;}.col::-webkit-scrollbar{display:none;}.slot,.pad{scroll-snap-align:center;}.mask.sheet-mask{bottom:0;}button.time-side{border:1px solid #e6e6e6;background:#fff;height:44px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;flex:1;border-radius:16px;font-size:16px;}button.clock{padding:0 8px;flex:none;}button.menu{padding:0 8px;flex:1;min-width:0;}";
+const ROOMS_EXTRA = ".status-gap{height:44px;flex:none;}.card-screen,.mask{position:absolute;}.week{overflow-x:auto;height:auto;scrollbar-width:none;}.week::-webkit-scrollbar{display:none;}.hours span{position:absolute;top:0;line-height:14px;white-space:nowrap;font-size:10px;}.hours span.mid{transform:translateX(-50%);}.hours span.start{transform:none;}.list-scroll{overflow-y:auto;scrollbar-width:none;}.list-scroll::-webkit-scrollbar{display:none;}button.clock,button.menu,button.x,button.ghost,button.go,button.choice{border:0;background:transparent;padding:0;cursor:pointer;font-family:inherit;color:inherit;}button.go{background:#005767;color:#fff;}button.ghost{border:1px solid #d5e0e2;}button.choice{width:100%;border-top:1px solid #e6e6e6;background:#fff;}.clock svg,.menu svg{flex:none;}.col{overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;}.col::-webkit-scrollbar{display:none;}.slot,.pad{scroll-snap-align:center;}.mask.sheet-mask{bottom:0;}button.time-side{border:1px solid #e6e6e6;background:#fff;height:44px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;flex:1;border-radius:16px;font-size:16px;}button.clock{padding:0 8px;flex:none;}button.menu{padding:0 8px;flex:1;min-width:0;}button.person{border:0;background:#fff;width:100%;padding:8px 16px;min-height:64px;display:flex;align-items:center;gap:12px;font:inherit;color:inherit;text-align:left;cursor:pointer;}button.borrower{border:1px solid #e6e6e6;background:#fff;width:100%;height:52px;border-radius:16px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font-size:16px;color:#1a1a1a;cursor:pointer;}.sheet-foot button.submit{display:block;width:100%;height:56px;margin:0;padding:0;border:0;border-radius:28px;background:#005767;color:#fff;font-size:16px;font-weight:400;line-height:56px;text-align:center;cursor:pointer;}";
 
 function scoped(css, scope) {
   return css.replace(/(^|})(\s*)([^@{}]+)\{/g, function (_, brace, space, selector) {
@@ -314,7 +320,7 @@ Promise.all([
   function enterRooms() {
     screen = "rooms";
     const today = model.todayIso(new Date());
-    reloadRooms(model.setUser(model.initialState(today), { bookerName: auth.name, qq: auth.qq }));
+    reloadRooms(model.setUser(model.initialState(today), { account: auth.account, bookerName: auth.name, qq: auth.qq }));
   }
 
   function enterReservations() {
@@ -489,6 +495,9 @@ Promise.all([
     else if (action === "edit") apply(model.setFilter(page, { editingFilter: page.editingFilter === node.dataset.edit ? "" : node.dataset.edit }));
     else if (action === "type") apply(model.setFilter(page, { roomType: node.dataset.type, sheet: "" }));
     else if (action === "open-card-time") apply(model.openCardTime(page, node.dataset.side));
+    else if (action === "open-borrower") apply(model.openBorrower(page));
+    else if (action === "pick-borrower") apply(model.pickBorrower(page, node.dataset.account));
+    else if (action === "confirm-borrower") apply(model.confirmBorrower(page));
     else if (action === "close-card") apply(model.closeCard(page));
     else if (action === "submit") {
       api.submitDay(apiRequest, page, nowIso()).then(function (result) {
@@ -514,6 +523,16 @@ Promise.all([
       return;
     }
     if (screen !== "rooms" || !page) return;
+    if (field === "borrowerQuery") {
+      const caret = target.selectionStart;
+      apply(model.setBorrowerQuery(page, target.value));
+      const again = root.querySelector('[data-field="borrowerQuery"]');
+      if (again) {
+        again.focus();
+        if (again.setSelectionRange) again.setSelectionRange(caret, caret);
+      }
+      return;
+    }
     if (field === "filterStart" || field === "filterEnd") {
       const patch = {};
       patch[field] = target.value.trim();

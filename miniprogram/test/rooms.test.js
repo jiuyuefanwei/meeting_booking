@@ -95,7 +95,18 @@ test("event opens borrower details and the two card entries differ only by time"
   assert.equal(empty.card.start, "");
   assert.equal(empty.card.end, "");
   assert.equal(empty.card.bookerName, "张老师");
+  assert.equal(empty.card.bookerAccount, "T1001");
   assert.equal(empty.card.qq, "10086001");
+  const choosing = model.openBorrower(empty);
+  const switched = model.pickBorrower(choosing, "S2002");
+  assert.equal(switched.sheet, "borrower");
+  assert.equal(switched.card.bookerName, "张老师");
+  assert.equal(model.pickBorrower(choosing, "S2003").borrowerPick, "T1001");
+  assert.equal(model.setBorrowerQuery(choosing, "赵").borrowers[0].tag, "未开通");
+  const confirmed = model.confirmBorrower(switched);
+  assert.equal(confirmed.sheet, "");
+  assert.equal(confirmed.card.bookerName, "王同学");
+  assert.equal(confirmed.card.qq, "10086003");
   const ranged = model.setFilter(page, { filterStart: "14:00", filterEnd: "16:00" });
   const filled = model.openFromTimeline(ranged, "7060");
   assert.equal(filled.card.start, "14:00");
@@ -151,7 +162,7 @@ test("time wheel keeps an invalid pair out of the filter and headcount can be cl
 test("room page markup follows the prototype copy and does not draw another tab bar", function () {
   const wxml = fs.readFileSync(path.join(__dirname, "../pages/rooms/rooms.wxml"), "utf8");
   const wxss = fs.readFileSync(path.join(__dirname, "../pages/rooms/rooms.wxss"), "utf8");
-  ["开始时间", "结束时间", "10人以内", "30-40人", "70人以内", "点击色块，查看借用者详情", "data-side=\"start\"", "data-side=\"end\"", "借用者", "借用原因", "请填写借用原因", "不限"].forEach(function (text) {
+  ["开始时间", "结束时间", "10人以内", "30-40人", "70人以内", "点击色块，查看借用者详情", "data-side=\"start\"", "data-side=\"end\"", "借用者", "姓名、学号或工号", "借用原因", "请填写借用原因", "不限"].forEach(function (text) {
     assert.equal(wxml.indexOf(text) >= 0, true, text);
   });
   assert.equal(wxml.indexOf("mode=\"time\"") >= 0, false);

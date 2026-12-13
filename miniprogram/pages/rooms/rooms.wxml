@@ -83,7 +83,7 @@
 </view>
 
 <view class="mask sheet-mask" wx:if="{{sheet}}" bindtap="closeSheet">
-  <view class="sheet" catchtap="noop">
+  <view class="sheet {{sheet === 'borrower' ? 'people' : ''}}" catchtap="noop">
     <block wx:if="{{sheet === 'start' || sheet === 'end' || sheet === 'cardStart' || sheet === 'cardEnd'}}">
       <view class="sheet-title">{{sheet === 'start' || sheet === 'cardStart' ? '开始时间' : '结束时间'}}</view>
       <view class="win">
@@ -106,6 +106,30 @@
         <view class="go" catchtap="confirmTime">确定</view>
       </view>
       <view class="err" wx:if="{{sheetError}}">{{sheetError}}</view>
+    </block>
+    <block wx:elif="{{sheet === 'borrower'}}">
+      <view class="sheet-title">借用者</view>
+      <input class="search" placeholder="姓名、学号或工号" placeholder-class="placeholder" bindinput="searchBorrower" />
+      <scroll-view class="people-list" scroll-y show-scrollbar="{{false}}">
+        <view
+          wx:for="{{borrowers}}"
+          wx:key="account"
+          class="person {{item.on ? 'on' : ''}} {{item.disabled ? 'off' : ''}}"
+          data-account="{{item.account}}"
+          catchtap="pickBorrower"
+        >
+          <view class="avatar">{{item.initial}}</view>
+          <view class="who">
+            <text class="name">{{item.name}}</text>
+            <text class="pid">{{item.account}}</text>
+          </view>
+          <view wx:if="{{item.on}}" class="check"></view>
+          <text wx:elif="{{item.tag}}" class="tag">{{item.tag}}</text>
+        </view>
+      </scroll-view>
+      <view class="sheet-foot">
+        <view class="submit" catchtap="confirmBorrower">确定</view>
+      </view>
     </block>
     <block wx:elif="{{sheet === 'count'}}">
       <view class="sheet-title">人数</view>
@@ -154,7 +178,10 @@
     </view>
     <view class="field">
       <text class="label">借用者</text>
-      <input class="box" value="{{card.bookerName}}" bindinput="changeBooker" />
+      <view class="box borrower" catchtap="openBorrower">
+        <text class="picked"><text class="picked-name">{{card.bookerName}}</text><text class="picked-id"> {{card.bookerAccount}}</text></text>
+        <view class="caret"></view>
+      </view>
     </view>
     <view class="field">
       <text class="label">QQ</text>

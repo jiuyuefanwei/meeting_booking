@@ -55,7 +55,14 @@ const DEMO_BOOKINGS = [
   { id: "r15", room: "7060", date: "2026-12-14", start: "08:30", end: "10:00", bookerName: "张老师", qq: "10086001", reason: "答辩预演", blockText: "答辩预演", busyText: "张老师 · 答辩预演" }
 ];
 
-const DEMO_USER = { bookerName: "张老师", qq: "10086001" };
+const DEMO_USER = { account: "T1001", bookerName: "张老师", qq: "10086001" };
+const ROSTER = [
+  { account: "T1001", name: "张老师", qq: "10086001", opened: true, blacklist: false },
+  { account: "S2001", name: "李同学", qq: "10086002", opened: true, blacklist: false },
+  { account: "S2002", name: "王同学", qq: "10086003", opened: true, blacklist: false },
+  { account: "S2003", name: "陈同学", qq: "10086004", opened: true, blacklist: true },
+  { account: "S2004", name: "赵同学", qq: "", opened: false, blacklist: false }
+];
 const HELP = "当有更紧急的事项需要借用会议室时，可以联系原借用者进行沟通协商";
 
 function pad(value) {
@@ -174,6 +181,61 @@ function cardUser(state) {
     return state.user;
   }
   return DEMO_USER;
+}
+
+function personTag(person) {
+  if (person.blacklist) {
+    return "黑名单";
+  }
+  if (!person.opened) {
+    return "未开通";
+  }
+  return "";
+}
+
+function rosterBy(account) {
+  for (let i = 0; i < ROSTER.length; i += 1) {
+    if (ROSTER[i].account === account) {
+      return ROSTER[i];
+    }
+  }
+  return null;
+}
+
+function selfOf(state) {
+  const user = cardUser(state);
+  const found = rosterBy(user.account);
+  if (found) {
+    return found;
+  }
+  return {
+    account: user.account || DEMO_USER.account,
+    name: user.bookerName,
+    qq: user.qq || "",
+    opened: true,
+    blacklist: false
+  };
+}
+
+function borrowersOf(state) {
+  const query = String(state.borrowerQuery || "").trim().toLowerCase();
+  const pick = state.borrowerPick || (state.card && state.card.bookerAccount) || "";
+  return ROSTER.filter(function (person) {
+    if (!query) {
+      return true;
+    }
+    return person.name.toLowerCase().indexOf(query) >= 0 || person.account.toLowerCase().indexOf(query) >= 0;
+  }).map(function (person) {
+    const tag = personTag(person);
+    return {
+      account: person.account,
+      name: person.name,
+      initial: person.name.slice(0, 1),
+      tag: tag,
+      disabled: tag !== "",
+      on: person.account === pick
+    };
+  });
 }
 
 function bookingOn(state, id) {
@@ -336,6 +398,7 @@ function decorate(state) {
     bands: BANDS,
     wheelHours: WHEEL_HOURS,
     wheelMinutes: WHEEL_MINUTES,
+    borrowers: borrowersOf(state),
     sheetError: state.sheet === "start" || state.sheet === "end" || state.sheet === "cardStart" || state.sheet === "cardEnd" ? state.sheetError || "" : ""
   });
 }
@@ -358,6 +421,8 @@ function initialState(today) {
     helpOpen: false,
     detail: null,
     card: null,
+    borrowerQuery: "",
+    borrowerPick: "",
     error: "",
     bookings: DEMO_BOOKINGS.map(function (item) { return Object.assign({}, item); })
   });
@@ -555,8 +620,9 @@ function openFromTimeline(state, name) {
       room: room.name,
       start: bothTimes ? state.filterStart : "",
       end: bothTimes ? state.filterEnd : "",
-      bookerName: cardUser(state).bookerName,
-      qq: cardUser(state).qq,
+      bookerName: selfOf(state).name,
+      bookerAccount: selfOf(state).account,
+      qq: selfOf(state).qq || "",
       reason: ""
     }
   }));
@@ -576,10 +642,55 @@ function openFromFilter(state, name) {
       room: row.name,
       start: state.filterStart,
       end: state.filterEnd,
-      bookerName: cardUser(state).bookerName,
-      qq: cardUser(state).qq,
+      bookerName: selfOf(state).name,
+      bookerAccount: selfOf(state).account,
+      qq: selfOf(state).qq || "",
       reason: ""
     }
+  }));
+}
+
+function openBorrower(state) {
+  if (!state.card) {
+    return state;
+  }
+  if (state.sheet === "borrower") {
+    return decorate(Object.assign({}, state, { sheet: "", borrowerQuery: "" }));
+  }
+  return decorate(Object.assign({}, state, {
+    sheet: "borrower",
+    borrowerQuery: "",
+    borrowerPick: state.card.bookerAccount || ""
+  }));
+}
+
+function setBorrowerQuery(state, query) {
+  return decorate(Object.assign({}, state, { borrowerQuery: query }));
+}
+
+function pickBorrower(state, account) {
+  const person = rosterBy(account);
+  if (!person || personTag(person)) {
+    return state;
+  }
+  return decorate(Object.assign({}, state, { borrowerPick: person.account }));
+}
+
+function confirmBorrower(state) {
+  const person = rosterBy(state.borrowerPick);
+  if (!state.card || !person || personTag(person)) {
+    return decorate(Object.assign({}, state, { sheet: "", borrowerQuery: "" }));
+  }
+  const same = state.card.bookerAccount === person.account;
+  return decorate(Object.assign({}, state, {
+    card: Object.assign({}, state.card, {
+      bookerName: person.name,
+      bookerAccount: person.account,
+      qq: same ? state.card.qq : (person.qq || "")
+    }),
+    sheet: "",
+    borrowerQuery: "",
+    error: ""
   }));
 }
 
@@ -726,6 +837,10 @@ module.exports = {
   setFilter: setFilter,
   openFilterSheet: openFilterSheet,
   openCardTime: openCardTime,
+  openBorrower: openBorrower,
+  setBorrowerQuery: setBorrowerQuery,
+  pickBorrower: pickBorrower,
+  confirmBorrower: confirmBorrower,
   confirmFilterTime: confirmFilterTime,
   clearFilterSide: clearFilterSide,
   openEvent: openEvent,

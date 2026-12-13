@@ -21,7 +21,7 @@ Page({
     if (!stored.name) {
       return state;
     }
-    return model.setUser(state, { bookerName: stored.name, qq: stored.qq || "" });
+    return model.setUser(state, { account: stored.account, bookerName: stored.name, qq: stored.qq || "" });
   },
 
   load(state) {
@@ -154,8 +154,20 @@ Page({
     this.apply(next);
   },
 
-  changeBooker(event) {
-    this.apply(model.setCard(this.data, { bookerName: event.detail.value }));
+  openBorrower() {
+    this.apply(model.openBorrower(this.data));
+  },
+
+  searchBorrower(event) {
+    this.apply(model.setBorrowerQuery(this.data, event.detail.value));
+  },
+
+  pickBorrower(event) {
+    this.apply(model.pickBorrower(this.data, event.currentTarget.dataset.account));
+  },
+
+  confirmBorrower() {
+    this.apply(model.confirmBorrower(this.data));
   },
 
   changeQq(event) {
