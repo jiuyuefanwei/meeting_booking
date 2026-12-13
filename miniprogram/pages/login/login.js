@@ -6,12 +6,18 @@ Page({
     account: "",
     password: "",
     error: "",
-    statusBarHeight: 20
+    photoHeight: 240,
+    photoFailed: false
   },
 
   onLoad() {
     const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-    this.setData({ statusBarHeight: info.statusBarHeight || 20 });
+    const height = (info.windowHeight || 640) * 0.36;
+    this.setData({ photoHeight: Math.round(height) });
+  },
+
+  onPhotoError() {
+    this.setData({ photoFailed: true });
   },
 
   onAccount(event) {

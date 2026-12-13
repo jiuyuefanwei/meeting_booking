@@ -1,13 +1,20 @@
 <view class="screen">
-  <scroll-view class="list-scroll" scroll-y>
-  <view class="status-gap" style="height: {{statusBarHeight}}px"></view>
-  <view class="hello">7 楼会议室</view>
-  <view class="sub">用学号或工号登录</view>
-  <text class="label">学号或工号</text>
-  <input class="field" placeholder="请输入学号或工号" placeholder-class="placeholder" value="{{account}}" bindinput="onAccount" />
-  <text class="label">密码</text>
-  <input class="field" password placeholder="请输入密码" placeholder-class="placeholder" value="{{password}}" bindinput="onPassword" />
-  <view class="btn" bindtap="submit">登录</view>
-  <view class="error" wx:if="{{error}}">{{error}}</view>
+  <scroll-view class="scroll" scroll-y>
+    <view class="body">
+      <view class="hero" style="height: {{photoHeight}}px">
+        <image wx:if="{{!photoFailed}}" class="hero-img" src="/images/school.jpg" mode="aspectFill" binderror="onPhotoError" />
+        <view class="hero-fade"></view>
+      </view>
+      <view class="card">
+        <view class="title">计算机学院会议室空间预约</view>
+        <view class="sub">仅支持有权限账号登录</view>
+        <text class="label">学号或工号</text>
+        <input class="field" placeholder="请输入学号或工号" placeholder-class="placeholder" value="{{account}}" bindinput="onAccount" />
+        <text class="label">密码</text>
+        <input class="field" password placeholder="请输入密码" placeholder-class="placeholder" value="{{password}}" bindinput="onPassword" />
+        <view class="btn" bindtap="submit">登录</view>
+        <view class="error" wx:if="{{error}}">{{error}}</view>
+      </view>
+    </view>
   </scroll-view>
 </view>
