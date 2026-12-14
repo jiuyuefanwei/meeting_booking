@@ -4,14 +4,14 @@ function escapeAttr(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]; });
 }
 function loginView() {
-  return '<div class="login"><div class="school-photo" role="img" aria-label="学校照片区域"></div><div class="login-pane"><form class="panel" id="login-form"><h1>计算机学院会议室空间预约 管理端</h1><label for="login-account">账号</label><input id="login-account" name="account" type="text" placeholder="请输入账号" autocomplete="username" required /><label for="login-password">密码</label><input id="login-password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required /><button class="primary" type="submit">登录</button></form></div></div>';
+  return '<div class="login"><div class="school-photo" role="img" aria-label="学校照片区域"></div><div class="login-pane"><form class="panel" id="login-form"><h1><span>计算机学院会议室空间预约</span><span>管理端</span></h1><label for="login-account">账号</label><input id="login-account" name="account" type="text" placeholder="请输入账号" autocomplete="username" required /><label for="login-password">密码</label><input id="login-password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required /><button class="primary" type="submit">登录</button></form></div></div>';
 }
 function shell() {
   const labels = { reservations: '管理预约申请', rooms: '会议室管理', appeals: '申诉审核与处理', accounts: '用户权限管理' };
   const nav = ['reservations', 'rooms', 'appeals', 'accounts'].map(function (page) {
     return '<button type="button" data-page="' + page + '" class="' + (state.page === page ? 'on' : '') + '"' + (state.page === page ? ' aria-current="page"' : '') + '>' + labels[page] + '</button>';
   }).join('');
-  return '<div class="shell"><aside class="side"><div class="side-brand">计算机学院<div class="side-caption">会议室空间预约 · 管理端</div></div><nav aria-label="管理导航">' + nav + '</nav></aside><main class="main"><div class="card">' + body() + '</div></main></div>';
+  return '<div class="shell"><aside class="side"><div class="side-brand">计算机学院<div class="side-caption">会议室空间预约</div></div><nav aria-label="管理导航">' + nav + '</nav></aside><main class="main"><div class="card">' + body() + '</div></main></div>';
 }
 function reservations() {
   const rows = state.rows[state.date] || [];
