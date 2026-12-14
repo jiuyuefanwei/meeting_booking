@@ -8,12 +8,29 @@ Page({
     items: [],
     currentId: "",
     error: "",
+    current: null,
     askCancel: false,
     showPassword: false,
-    scanRooms: model.SCAN_ROOMS,
     doorPassword: model.DOOR_PASSWORD,
     owner: "张老师",
     statusBarHeight: 20
+  },
+
+  applyView(patch) {
+    const next = {
+      mode: this.data.mode,
+      items: this.data.items,
+      currentId: this.data.currentId
+    };
+    Object.assign(next, patch);
+    let current = null;
+    for (let i = 0; i < next.items.length; i += 1) {
+      if (next.items[i].id === next.currentId) {
+        current = next.items[i];
+      }
+    }
+    patch.current = current;
+    this.setData(patch);
   },
 
   onLoad() {
@@ -51,7 +68,7 @@ Page({
       const stillThere = visible.some(function (item) {
         return item.id === self.data.currentId;
       });
-      self.setData({
+      self.applyView({
         items: visible,
         error: "",
         mode: stillThere ? self.data.mode : "list",
@@ -63,15 +80,15 @@ Page({
   },
 
   openDetail(event) {
-    this.setData({ mode: "detail", currentId: event.currentTarget.dataset.id, error: "", askCancel: false, showPassword: false });
+    this.applyView({ mode: "detail", currentId: event.currentTarget.dataset.id, error: "", askCancel: false, showPassword: false });
   },
 
   backToList() {
-    this.setData({ mode: "list", currentId: "", error: "", askCancel: false });
+    this.applyView({ mode: "list", currentId: "", error: "", askCancel: false, showPassword: false });
   },
 
   togglePassword() {
-    this.setData({ showPassword: true });
+    this.setData({ showPassword: !this.data.showPassword });
   },
 
   askCancel() {
@@ -84,7 +101,7 @@ Page({
 
   confirmCancel() {
     this.local = model.cancel(this.local, this.data.currentId);
-    this.setData({ askCancel: false, mode: "list", currentId: "" });
+    this.applyView({ askCancel: false, mode: "list", currentId: "", showPassword: false });
     this.refresh();
   },
 
@@ -98,18 +115,22 @@ Page({
 
   noop() {},
 
-  pickRoom(event) {
+  scanAs(matched) {
     const item = this.current();
     if (!item) {
       return;
     }
-    const result = model.scan(this.local, item, event.currentTarget.dataset.room);
+    const result = model.scan(this.local, item, matched ? item.room : "其他空间");
     this.local = result.local;
     if (!result.matched) {
       this.setData({ error: result.error });
       return;
     }
     const items = model.applyLocal(this.data.items, this.local);
-    this.setData({ items: items, mode: "detail", error: "" });
+    this.applyView({ items: items, mode: "detail", error: "" });
+  },
+
+  scanMatch() {
+    this.scanAs(true);
   }
 });

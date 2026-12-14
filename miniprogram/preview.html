@@ -5,12 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>教室</title>
 <style>
-  html, body { margin: 0; background: #e7ecee; }
-  body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e7ecee; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stage {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
   .phone {
     width: 402px;
     height: 874px;
-    margin: 20px auto;
+    flex: none;
     background: #fff;
     border: 1px solid #c5ced1;
     border-radius: 28px;
@@ -18,6 +30,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
+    transform-origin: center center;
   }
   .nav { display: none; }
   #root {
@@ -28,7 +41,7 @@
     overflow: hidden;
   }
   .tabs {
-    height: 52px;
+    height: 56px;
     border-top: 1px solid #ececec;
     display: flex;
     background: #fff;
@@ -38,16 +51,21 @@
     border: 0;
     background: transparent;
     font: inherit;
-    font-size: 12px;
+    font-size: 16px;
     color: #8a8a8a;
     cursor: pointer;
   }
   .tabs .on { color: #005767; font-weight: 600; }
   .tabs[hidden] { display: none; }
-  #root button.btn { width: 100%; display: block; cursor: pointer; }
+  #root button.btn { width: 100%; display: block; cursor: pointer; padding: 0; font: inherit; }
+  #root .dock button.btn,
+  #root .scan-actions button.btn { width: auto; flex: 1; }
+  #root .eye, #root .back, #root .close { cursor: pointer; }
+  #root button.shot-add { font: inherit; cursor: pointer; padding: 0; }
 </style>
 </head>
 <body>
+<div class="stage" id="stage">
 <div class="phone">
   <div class="nav" id="nav">空间预约</div>
   <div id="root"></div>
@@ -57,7 +75,17 @@
     <button type="button" data-screen="me">我的</button>
   </div>
 </div>
+</div>
 <script>
+function fitPhone() {
+  const scale = Math.min(1, (window.innerHeight - 16) / 874, (window.innerWidth - 16) / 402);
+  const stage = document.getElementById("stage");
+  stage.style.width = Math.floor(402 * scale) + "px";
+  stage.style.height = Math.floor(874 * scale) + "px";
+  document.querySelector(".phone").style.transform = "scale(" + scale + ")";
+}
+fitPhone();
+window.addEventListener("resize", fitPhone);
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"]/g, function (ch) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch];
@@ -82,11 +110,12 @@ function render(page) {
     const events = room.events.map(function (ev) {
       return '<div class="event" data-action="event" data-id="' + esc(ev.id) + '" style="left:' + ev.left + ";width:" + ev.width + '"></div>';
     }).join("");
-    return '<div class="g-row' + (room.bookable ? "" : " off") + '" data-action="row" data-name="' + esc(room.name) + '"><div class="g-name"><span class="b">' + esc(room.name) + '</span><span class="sub">' + esc(room.timelineLabel) + '</span></div><div class="track">' + events + "</div></div>";
+    const photo = room.photo ? room.photo.replace(/^\//, "") : "";
+    return '<div class="g-row' + (room.bookable ? "" : " off") + '" data-action="row" data-name="' + esc(room.name) + '"><div class="g-side"><img class="g-pic" src="' + esc(photo) + '" alt=""><div class="g-name"><span class="b">' + esc(room.name) + '</span><span class="sub">' + esc(room.timelineLabel) + '</span></div></div><div class="track">' + events + "</div></div>";
   }).join("");
   const body = '<div class="tool">' + field("start", page.filterStart, "开始时间") + '<i class="split"></i>' + field("end", page.filterEnd, "结束时间") + clear + '<i class="split"></i><button class="menu' + (page.band ? " on" : "") + '" type="button" data-action="open-sheet" data-sheet="count">' + esc(page.headcountText) + caret + "</button>" + bandX + '<i class="split"></i><button class="menu' + (page.roomType !== "全部" ? " on" : "") + '" type="button" data-action="open-sheet" data-sheet="type">' + esc(page.typeText) + caret + "</button>" + typeX + "</div>"
     + '<div class="hint"><span>点击色块，查看借用者详情</span><div class="q-wrap"><div class="q" data-action="help">?</div>'
-    + (page.helpOpen ? '<div class="help" data-action="noop">' + esc(page.help) + "</div>" : "")
+    + (page.helpOpen ? '<div class="help" data-action="noop"><i class="help-arrow"></i>' + esc(page.help) + "</div>" : "")
     + "</div></div>"
     + '<div class="hours">' + page.hours.map(function (hour) { return '<span class="' + hour.anchor + '" style="left:' + hour.left + '">' + esc(hour.label) + "</span>"; }).join("") + "</div>";
   let overlay = "";
@@ -185,8 +214,13 @@ Promise.all([
   let askCancel = false;
   let showPassword = false;
   let meMode = "home";
-  let meNote = "";
-  let meDone = "";
+  let explainOpen = false;
+  let qqOpen = false;
+  let qqDraft = "";
+  let feedbacks = [];
+  let draft = { title: "", content: "", phone: "" };
+  let meImages = [];
+  let formError = "";
 
   function apiRequest(options) {
     const headers = { "Content-Type": "application/json" };
@@ -238,8 +272,13 @@ Promise.all([
     });
   }
 
+  function photoHeight() {
+    return Math.round((root.clientHeight || 640) * 0.36);
+  }
+
   function renderLogin() {
-    return '<div class="screen"><div class="list-scroll"><div class="hello">7 楼会议室</div><div class="sub">用学号或工号登录</div><span class="label">学号或工号</span><input class="field" data-field="account" placeholder="请输入学号或工号" value="' + esc(account) + '"><span class="label">密码</span><input class="field" data-field="password" type="password" placeholder="请输入密码" value="' + esc(password) + '"><button class="btn" type="button" data-action="login">登录</button>' + (loginError ? '<div class="error">' + esc(loginError) + "</div>" : "") + "</div></div>";
+    const err = loginError ? '<div class="error">' + esc(loginError) + "</div>" : "";
+    return '<div class="screen"><div class="scroll"><div class="body"><div class="hero" style="height:' + photoHeight() + 'px"><img class="hero-img" src="images/school.jpg" alt=""></div><div class="card"><div class="title">计算机学院会议室空间预约</div><div class="sub">仅支持有权限账号登录</div><span class="label">学号或工号</span><input class="field" data-field="account" placeholder="请输入学号或工号" value="' + esc(account) + '"><span class="label">密码</span><input class="field" data-field="password" type="password" placeholder="请输入密码" value="' + esc(password) + '"><button class="btn" type="button" data-action="login">登录</button>' + err + "</div></div></div></div>";
   }
 
   function currentReservation() {
@@ -249,48 +288,77 @@ Promise.all([
     return null;
   }
 
+  function eyeHtml() {
+    return '<div class="eye' + (showPassword ? " on" : "") + '" data-action="password"></div>';
+  }
+
   function renderReservations() {
     if (resMode === "scan") {
-      const rooms = reservations.SCAN_ROOMS.map(function (room) {
-        return '<button class="btn ghost" type="button" data-action="scan-room" data-room="' + esc(room) + '">' + esc(room) + "</button>";
-      }).join("");
-      return '<div class="screen"><div class="list-scroll"><div class="back" data-action="back-detail">‹ 返回</div><div class="hello">扫码签到</div><div class="sub">演示时点选扫到的房间</div>' + rooms + (resError ? '<div class="error">' + esc(resError) + "</div>" : "") + "</div></div>";
+      const err = resError ? '<div class="error">' + esc(resError) + "</div>" : "";
+      return '<div class="screen scan"><div class="status-gap" style="height:44px"></div><div class="nav"><div class="close" data-action="back-detail"><i class="xmark"></i></div></div><div class="finder"><div class="frame" data-action="scan-match"><i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="beam"></i></div><div class="scan-tip">对准门口二维码</div></div>' + err + "</div>";
     }
     if (resMode === "detail") {
       const item = currentReservation();
       if (!item) return renderReservationsList();
-      const actions = item.status === "未签到"
-        ? '<button class="btn ghost" type="button" data-action="ask-cancel">取消预约</button><button class="btn" type="button" data-action="open-scan">扫码签到</button>'
-        : (item.status === "使用中" ? '<div class="hint">已签到，占用到结束时间</div>' : "");
-      const ask = askCancel ? '<div class="mask" data-action="dismiss-cancel"><div class="dialog" data-action="noop"><div class="hello">确定取消？</div><button class="btn" type="button" data-action="confirm-cancel">确定</button></div></div>' : "";
-      return '<div class="screen"><div class="list-scroll"><div class="back" data-action="back-list">‹ 返回</div><div class="sheet"><div class="line"><span class="k">教室</span><span>' + esc(item.room) + '</span></div><div class="line"><span class="k">开始</span><span>' + esc(item.startText) + '</span></div><div class="line"><span class="k">结束</span><span>' + esc(item.endText) + '</span></div><div class="line"><span class="k">借用原因</span><span>' + esc(item.reason) + '</span></div><div class="line"><span class="k">状态</span><span>' + esc(item.status) + '</span></div></div><button class="btn ghost" type="button" data-action="password">查看门锁密码</button>' + (showPassword ? '<div class="password">' + esc(reservations.DOOR_PASSWORD) + "</div>" : "") + actions + "</div></div>" + ask;
+      const secret = showPassword ? esc(reservations.DOOR_PASSWORD) : "•••••••••";
+      const dock = item.status === "未签到"
+        ? '<div class="dock"><button class="btn ghost" type="button" data-action="ask-cancel">取消预约</button><button class="btn" type="button" data-action="open-scan">扫码签到</button></div>'
+        : (item.status === "使用中" ? '<div class="dock quiet"><div class="hint">已签到，占用到结束时间</div></div>' : "");
+      const ask = askCancel ? '<div class="mask" data-action="dismiss-cancel"><div class="dialog" data-action="noop"><div class="hello">确定取消这次预约？</div><div class="note">取消后该时段会空出，不记违约</div><div class="dock"><button class="btn ghost" type="button" data-action="dismiss-cancel">返回</button><button class="btn danger" type="button" data-action="confirm-cancel">确定取消</button></div></div></div>' : "";
+      return '<div class="screen detail"><div class="status-gap" style="height:44px"></div><div class="nav"><div class="back" data-action="back-list"><i class="chevron"></i><span>返回</span></div></div><div class="list-scroll"><div class="sheet"><div class="line"><span class="k">空间</span><span>' + esc(item.room) + '</span></div><div class="line"><span class="k">开始</span><span>' + esc(item.startText) + '</span></div><div class="line"><span class="k">结束</span><span>' + esc(item.endText) + '</span></div><div class="line"><span class="k">借用原因</span><span>' + esc(item.reason) + '</span></div><div class="line"><span class="k">状态</span><span>' + esc(item.status) + '</span></div><div class="line"><span class="k">门锁密码</span><span class="secret"><span class="code">' + secret + "</span>" + eyeHtml() + "</span></div></div></div>" + dock + ask + "</div>";
     }
     return renderReservationsList();
   }
 
   function renderReservationsList() {
     const cards = resItems.map(function (item) {
-      return '<div class="list" data-action="open-reservation" data-id="' + esc(item.id) + '"><img class="thumb" src="' + esc(item.photo) + '" alt=""><div class="meta"><div class="name">' + esc(item.room) + '</div><div class="muted">' + esc(item.rangeText) + '</div></div><div class="busy">' + esc(item.status) + "</div></div>";
+      const photo = item.photo ? String(item.photo).replace(/^\//, "") : "";
+      return '<div class="list" data-action="open-reservation" data-id="' + esc(item.id) + '"><img class="thumb" src="' + esc(photo) + '" alt=""><div class="meta"><div class="name">' + esc(item.room) + '</div><div class="muted">' + esc(item.rangeText) + '</div></div><div class="busy">' + esc(item.status) + "</div></div>";
     }).join("");
     const empty = resItems.length === 0 && !resError ? '<div class="hint empty">还没有预约</div>' : "";
-    return '<div class="screen"><div class="hello">预约</div><div class="sub">' + esc(auth.name) + '的借用</div><div class="list-scroll">' + empty + cards + (resError ? '<div class="error">' + esc(resError) + "</div>" : "") + "</div></div>";
+    return '<div class="screen"><div class="status-gap" style="height:44px"></div><div class="hello">我的预约</div><div class="sub">' + esc(auth.name) + '的借用</div><div class="list-scroll">' + empty + cards + (resError ? '<div class="error">' + esc(resError) + "</div>" : "") + "</div></div>";
+  }
+
+  function mePad() {
+    return ' style="padding-top:56px"';
   }
 
   function renderMe() {
     const profile = meModel.profile(auth);
-    if (meMode === "appeal") {
-      const body = meDone
-        ? '<div class="sheet note">' + esc(meDone) + "</div>"
-        : '<div class="sheet note">' + esc(profile.appeal) + '</div><textarea class="area" data-field="note" placeholder="说明">' + esc(meNote) + '</textarea><button class="btn" type="button" data-action="submit-appeal">提交</button>';
-      return '<div class="screen"><div class="list-scroll"><div class="back" data-action="close-appeal">‹ 返回</div><div class="hello">申诉</div>' + body + "</div></div>";
+    if (meMode === "new") {
+      const shots = meImages.map(function (item, index) {
+        return '<div class="shot"><img class="shot-img" src="' + esc(item.path) + '" alt=""><div class="shot-del" data-action="remove-image" data-index="' + index + '">×</div></div>';
+      }).join("");
+      const add = meImages.length < 4 ? '<button class="shot shot-add" type="button" data-action="pick-images">+</button>' : "";
+      const err = formError ? '<div class="error">' + esc(formError) + "</div>" : "";
+      return '<div class="screen"><div class="scroll"><div class="body" style="padding-top:44px"><div class="feed-nav"><div class="feed-back" data-action="back-list"><i class="feed-chevron"></i></div><div class="feed-title">新建反馈</div></div><span class="label">标题</span><input class="field" data-field="title" placeholder="请输入标题" value="' + esc(draft.title) + '"><span class="label">反馈内容</span><textarea class="area" data-field="content" placeholder="请输入反馈内容">' + esc(draft.content) + '</textarea><span class="label">联系电话</span><input class="field" data-field="phone" placeholder="请输入联系电话" value="' + esc(draft.phone) + '"><span class="label">图片</span><div class="shots">' + shots + add + '</div><input class="file" data-field="images" type="file" accept="image/*" multiple hidden>' + err + '<button class="btn" type="button" data-action="submit-feedback">提交</button></div></div></div>';
     }
-    const initial = (profile.name || "张").slice(0, 1);
-    return '<div class="screen"><div class="list-scroll"><div class="who"><div class="avatar">' + esc(initial) + '</div><div><div class="hello">' + esc(profile.name) + '</div><div class="sub">' + esc(profile.account) + '</div></div></div><div class="sheet"><div class="line"><span class="k">QQ</span><span>' + esc(profile.qq) + '</span></div><div class="line"><span class="k">违约次数</span><span>' + profile.violations + '</span></div><div class="line"><span class="k">停约</span><span>' + esc(profile.blacklist) + '</span></div><div class="line"><span class="k">账号</span><span>' + esc(profile.account) + '</span></div></div><button class="btn ghost" type="button" data-action="open-appeal">申诉</button><button class="btn ghost" type="button" data-action="logout">退出登录</button></div></div>';
+    if (meMode === "feedback") {
+      function tone(status) {
+        if (status === "已通过") return "ok";
+        if (status === "已驳回") return "no";
+        return "wait";
+      }
+      const items = feedbacks.length
+        ? '<div class="card feed-card">' + feedbacks.map(function (item) {
+          return '<div class="feed-row"><span class="feed-name">' + esc(item.title) + '</span><span class="st ' + tone(item.status) + '"><i class="dot"></i>' + esc(item.status) + "</span></div>";
+        }).join("") + "</div>"
+        : '<div class="empty">还没有反馈</div>';
+      return '<div class="screen feed"><div class="feed-scroll"><div class="feed-pad" style="padding-top:44px"><div class="feed-nav"><div class="feed-back" data-action="back-home"><i class="feed-chevron"></i></div><div class="feed-title">反馈</div></div>' + items + '</div></div><div class="feed-foot"><div class="go" data-action="open-new">新建反馈</div></div></div>';
+    }
+    const pop = explainOpen
+      ? '<div class="pop" data-action="noop"><i class="pop-arrow"></i><div class="note-line">' + esc(meModel.VIOLATION_NOTE_FIRST) + '</div><div class="note-line">' + esc(meModel.VIOLATION_NOTE_SECOND) + "</div></div>"
+      : "";
+    const explain = explainOpen ? '<div class="pop-mask" data-action="close-explain"></div>' : "";
+    const qqCard = qqOpen
+      ? '<div class="mask" data-action="close-qq"><div class="qq-card" data-action="noop"><div class="qq-title">QQ号</div><input class="qq-field" data-field="qq" inputmode="numeric" maxlength="11" value="' + esc(qqDraft) + '"><div class="qq-actions"><div class="qq-cancel" data-action="close-qq">取消</div><div class="qq-save' + (meModel.validQq(qqDraft) ? "" : " off") + '" data-action="save-qq">保存</div></div></div></div>'
+      : "";
+    return '<div class="screen"><div class="scroll"><div class="hero" style="padding-top:56px"><div class="hero-name">' + esc(profile.name) + '</div><div class="hero-id">' + esc(profile.account) + '</div></div><div class="card sheet"><div class="line" data-action="open-qq"><span class="k">QQ号</span><span class="v-wrap"><span class="v">' + esc(profile.qq) + '</span><i class="edit"></i></span></div><div class="line line-note"><span class="k">违约次数</span><span class="v-wrap"><span class="v">' + profile.violations + '</span><div class="bang" data-action="open-explain">!</div></span>' + pop + '</div><div class="line"><span class="k">停约</span><span class="v">' + esc(profile.blacklist) + '</span></div><div class="line"><span class="k">账号</span><span class="v">' + esc(profile.account) + '</span></div></div><div class="menu" data-action="open-feedback"><span>反馈</span><span class="chev">›</span></div><div class="out" data-action="logout">退出登录</div></div></div>' + explain + qqCard;
   }
 
   function paint() {
     root.className = "view-" + screen;
-    style.textContent = scoped(cssFor[screen] || "", ".view-" + screen) + (screen === "rooms" ? scoped(ROOMS_EXTRA, ".view-rooms") : "") + ".view-reservations .mask{position:absolute;}.view-login .btn,.view-reservations .btn,.view-me .btn{border:0;}.view-reservations .btn.ghost,.view-me .btn.ghost{border:1px solid #d5e0e2;}";
+    style.textContent = scoped(cssFor[screen] || "", ".view-" + screen) + (screen === "rooms" ? scoped(ROOMS_EXTRA, ".view-rooms") : "") + ".view-reservations .mask,.view-me .mask,.view-me .pop-mask{position:absolute;}.view-login .scroll,.view-me .scroll{overflow-y:auto;}.view-login .btn,.view-reservations .btn,.view-me .btn{border:0;}.view-reservations .btn.ghost{border:1px solid #d5e0e2;}.view-reservations .btn.danger{background:#b42318;color:#fff;border:1px solid #b42318;}.view-reservations .frame{cursor:pointer;}@keyframes beam{from{top:16px;}to{top:200px;}}.view-me .btn.ghost{border:1px solid #005767;}";
     tabs.hidden = !auth;
     tabs.querySelectorAll("button").forEach(function (button) {
       button.className = button.dataset.screen === screen ? "on" : "";
@@ -374,7 +442,12 @@ Promise.all([
           resMode = "list";
           resId = "";
           meMode = "home";
-          meDone = "";
+          explainOpen = false;
+          qqOpen = false;
+          qqDraft = "";
+          draft = { title: "", content: "", phone: "" };
+          meImages = [];
+          formError = "";
           enterRooms();
         }).catch(function (error) {
           loginError = error.message || "登录失败";
@@ -400,7 +473,7 @@ Promise.all([
         askCancel = false;
         paint();
       } else if (action === "password") {
-        showPassword = true;
+        showPassword = !showPassword;
         paint();
       } else if (action === "ask-cancel") {
         askCancel = true;
@@ -423,9 +496,9 @@ Promise.all([
         resMode = "detail";
         resError = "";
         paint();
-      } else if (action === "scan-room") {
+      } else if (action === "scan-match") {
         const item = currentReservation();
-        const result = reservations.scan(resLocal, item, node.dataset.room);
+        const result = reservations.scan(resLocal, item, item.room);
         resLocal = result.local;
         if (!result.matched) {
           resError = result.error;
@@ -442,19 +515,74 @@ Promise.all([
     if (screen === "me") {
       if (!node) return;
       const action = node.dataset.action;
-      if (action === "open-appeal") {
-        meMode = "appeal";
+      if (action === "noop") return;
+      if (action === "open-qq") {
+        qqDraft = (auth && auth.qq) || "";
+        qqOpen = true;
+        explainOpen = false;
         paint();
-      } else if (action === "close-appeal") {
+        const input = root.querySelector('[data-field="qq"]');
+        if (input) {
+          input.focus();
+          const end = input.value.length;
+          if (input.setSelectionRange) input.setSelectionRange(end, end);
+        }
+      } else if (action === "close-qq") {
+        qqOpen = false;
+        paint();
+      } else if (action === "save-qq") {
+        if (!meModel.validQq(qqDraft)) return;
+        auth.qq = qqDraft;
+        qqOpen = false;
+        paint();
+      } else if (action === "open-explain") {
+        explainOpen = !explainOpen;
+        paint();
+      } else if (action === "close-explain") {
+        explainOpen = false;
+        paint();
+      } else if (action === "open-feedback") {
+        meMode = "feedback";
+        paint();
+      } else if (action === "back-home") {
         meMode = "home";
-        meDone = "";
-        meNote = "";
         paint();
-      } else if (action === "submit-appeal") {
-        meDone = meModel.submitAppeal().text;
+      } else if (action === "open-new") {
+        meMode = "new";
+        draft = { title: "", content: "", phone: "" };
+        meImages = [];
+        formError = "";
+        paint();
+      } else if (action === "back-list") {
+        meMode = "feedback";
+        formError = "";
+        paint();
+      } else if (action === "pick-images") {
+        const input = root.querySelector('[data-field="images"]');
+        if (input) input.click();
+      } else if (action === "remove-image") {
+        meImages.splice(Number(node.dataset.index), 1);
+        paint();
+      } else if (action === "submit-feedback") {
+        const title = (draft.title || "").trim();
+        const content = (draft.content || "").trim();
+        if (!title) formError = "请填写标题";
+        else if (!content) formError = "请填写反馈内容";
+        else {
+          feedbacks = [{
+            id: "f" + Date.now(),
+            title: title,
+            content: content,
+            phone: (draft.phone || "").trim(),
+            status: meModel.STATUS_PENDING
+          }].concat(feedbacks);
+          meMode = "feedback";
+          formError = "";
+        }
         paint();
       } else if (action === "logout") {
         auth = null;
+        qqOpen = false;
         screen = "login";
         loginError = "";
         page = null;
@@ -518,8 +646,19 @@ Promise.all([
       if (field === "password") password = target.value;
       return;
     }
-    if (screen === "me" && field === "note") {
-      meNote = target.value;
+    if (screen === "me") {
+      if (field === "qq") {
+        const raw = String(target.value || "").replace(/\D/g, "").slice(0, 11);
+        qqDraft = raw;
+        if (target.value !== raw) target.value = raw;
+        const save = root.querySelector('[data-action="save-qq"]');
+        if (save) save.classList.toggle("off", !meModel.validQq(raw));
+        return;
+      }
+      if (field === "title" || field === "content" || field === "phone") {
+        draft[field] = target.value;
+        formError = "";
+      }
       return;
     }
     if (screen !== "rooms" || !page) return;
@@ -554,6 +693,16 @@ Promise.all([
   root.addEventListener("input", function (event) {
     if (composing || event.isComposing) return;
     writeField(event.target);
+  });
+  root.addEventListener("change", function (event) {
+    if (screen !== "me" || event.target.dataset.field !== "images") return;
+    const files = Array.prototype.slice.call(event.target.files || []);
+    const rest = 4 - meImages.length;
+    files.slice(0, rest).forEach(function (file, index) {
+      meImages.push({ id: Date.now() + "-" + index, path: URL.createObjectURL(file) });
+    });
+    event.target.value = "";
+    paint();
   });
 
   paint();

@@ -11,6 +11,9 @@ Page({
     blacklist: "未停约",
     account: "T1001",
     explainOpen: false,
+    qqOpen: false,
+    qqDraft: "",
+    qqOk: false,
     noteFirst: model.VIOLATION_NOTE_FIRST,
     noteSecond: model.VIOLATION_NOTE_SECOND,
     feedbacks: [],
@@ -32,12 +35,43 @@ Page({
     this.setData(Object.assign({}, model.profile(stored), { feedbacks: model.loadFeedback() }));
   },
 
-  openExplain() {
-    this.setData({ explainOpen: true });
+  toggleExplain() {
+    this.setData({ explainOpen: !this.data.explainOpen });
   },
 
   closeExplain() {
     this.setData({ explainOpen: false });
+  },
+
+  openQq() {
+    const qq = this.data.qq || "";
+    this.setData({
+      explainOpen: false,
+      qqOpen: true,
+      qqDraft: qq,
+      qqOk: model.validQq(qq)
+    });
+  },
+
+  closeQq() {
+    this.setData({ qqOpen: false });
+  },
+
+  onQqDraft(event) {
+    const raw = String(event.detail.value || "").replace(/\D/g, "").slice(0, 11);
+    this.setData({ qqDraft: raw, qqOk: model.validQq(raw) });
+  },
+
+  saveQq() {
+    const raw = String(this.data.qqDraft || "");
+    if (!model.validQq(raw)) {
+      return;
+    }
+    const app = getApp();
+    if (app && app.globalData) {
+      app.globalData.qq = raw;
+    }
+    this.setData({ qq: raw, qqOpen: false });
   },
 
   noop() {},

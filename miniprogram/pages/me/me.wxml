@@ -1,20 +1,27 @@
 <view class="screen" wx:if="{{mode === 'home'}}">
   <scroll-view class="scroll" scroll-y>
-    <view class="body" style="padding-top: {{statusBarHeight + 12}}px">
-      <view class="who">
-        <view class="name">{{name}}</view>
-        <view class="sub">{{account}}</view>
-      </view>
-      <view class="card">
-        <view class="line">
+    <view class="hero" style="padding-top: {{statusBarHeight + 12}}px">
+      <view class="hero-name">{{name}}</view>
+      <view class="hero-id">{{account}}</view>
+    </view>
+    <view class="card sheet">
+        <view class="line" bindtap="openQq">
           <text class="k">QQ号</text>
-          <text class="v">{{qq}}</text>
+          <view class="v-wrap">
+            <text class="v">{{qq}}</text>
+            <view class="edit"></view>
+          </view>
         </view>
-        <view class="line">
+        <view class="line line-note">
           <text class="k">违约次数</text>
           <view class="v-wrap">
             <text class="v">{{violations}}</text>
-            <view class="bang" catchtap="openExplain">!</view>
+            <view class="bang" catchtap="toggleExplain">!</view>
+          </view>
+          <view class="pop" wx:if="{{explainOpen}}" catchtap="noop">
+            <view class="pop-arrow"></view>
+            <view class="note-line">{{noteFirst}}</view>
+            <view class="note-line">{{noteSecond}}</view>
           </view>
         </view>
         <view class="line">
@@ -25,35 +32,50 @@
           <text class="k">账号</text>
           <text class="v">{{account}}</text>
         </view>
-      </view>
-      <view class="btn ghost" bindtap="openFeedback">反馈</view>
-      <view class="btn ghost" bindtap="logout">退出登录</view>
     </view>
+    <view class="menu" bindtap="openFeedback">
+      <text>反馈</text>
+      <text class="chev">›</text>
+    </view>
+    <view class="out" bindtap="logout">退出登录</view>
   </scroll-view>
 </view>
 
-<view class="screen" wx:if="{{mode === 'feedback'}}">
-  <scroll-view class="scroll" scroll-y>
-    <view class="body" style="padding-top: {{statusBarHeight + 12}}px">
-      <view class="back" bindtap="backHome">‹ 返回</view>
-      <view class="title">反馈</view>
-      <view class="btn" bindtap="openNew">新建反馈</view>
-      <view class="card items" wx:if="{{feedbacks.length}}">
-        <view class="item" wx:for="{{feedbacks}}" wx:key="id">
-          <text class="item-title">{{item.title}}</text>
-          <text class="item-status">{{item.status}}</text>
+<view class="screen feed" wx:if="{{mode === 'feedback'}}">
+  <scroll-view class="feed-scroll" scroll-y>
+    <view class="feed-pad" style="padding-top: {{statusBarHeight}}px">
+      <view class="feed-nav">
+        <view class="feed-back" bindtap="backHome">
+          <view class="feed-chevron"></view>
+        </view>
+        <text class="feed-title">反馈</text>
+      </view>
+      <view class="card feed-card" wx:if="{{feedbacks.length}}">
+        <view class="feed-row" wx:for="{{feedbacks}}" wx:key="id">
+          <text class="feed-name">{{item.title}}</text>
+          <view class="st {{item.status === '已通过' ? 'ok' : item.status === '已驳回' ? 'no' : 'wait'}}">
+            <view class="dot"></view>
+            <text>{{item.status}}</text>
+          </view>
         </view>
       </view>
       <view class="empty" wx:else>还没有反馈</view>
     </view>
   </scroll-view>
+  <view class="feed-foot">
+    <view class="go" bindtap="openNew">新建反馈</view>
+  </view>
 </view>
 
 <view class="screen" wx:if="{{mode === 'new'}}">
   <scroll-view class="scroll" scroll-y>
-    <view class="body" style="padding-top: {{statusBarHeight + 12}}px">
-      <view class="back" bindtap="backList">‹ 返回</view>
-      <view class="title">新建反馈</view>
+    <view class="body" style="padding-top: {{statusBarHeight}}px">
+      <view class="feed-nav">
+        <view class="feed-back" bindtap="backList">
+          <view class="feed-chevron"></view>
+        </view>
+        <text class="feed-title">新建反馈</text>
+      </view>
       <text class="label">标题</text>
       <input class="field" placeholder="请输入标题" placeholder-class="placeholder" value="{{draft.title}}" bindinput="onTitle" />
       <text class="label">反馈内容</text>
@@ -74,10 +96,15 @@
   </scroll-view>
 </view>
 
-<view class="mask" wx:if="{{explainOpen}}" bindtap="closeExplain">
-  <view class="panel" catchtap="noop">
-    <view class="handle"></view>
-    <view class="note-line">{{noteFirst}}</view>
-    <view class="note-line">{{noteSecond}}</view>
+<view class="pop-mask" wx:if="{{explainOpen}}" bindtap="closeExplain"></view>
+
+<view class="mask" wx:if="{{qqOpen}}" bindtap="closeQq">
+  <view class="qq-card" catchtap="noop">
+    <view class="qq-title">QQ号</view>
+    <input class="qq-field" type="number" maxlength="11" value="{{qqDraft}}" focus="{{qqOpen}}" bindinput="onQqDraft" />
+    <view class="qq-actions">
+      <view class="qq-cancel" bindtap="closeQq">取消</view>
+      <view class="qq-save {{qqOk ? '' : 'off'}}" bindtap="saveQq">保存</view>
+    </view>
   </view>
 </view>

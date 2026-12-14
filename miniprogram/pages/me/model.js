@@ -3,6 +3,10 @@ const VIOLATION_NOTE_SECOND = "当违约次数累计7次，加入黑名单7天�
 const STATUS_PENDING = "待处理";
 const FEEDBACK_KEY = "me_feedback";
 
+function validQq(value) {
+  return /^\d{1,11}$/.test(String(value || ""));
+}
+
 function profile(session) {
   const stored = session || {};
   return {
@@ -47,6 +51,7 @@ module.exports = {
   VIOLATION_NOTE_FIRST: VIOLATION_NOTE_FIRST,
   VIOLATION_NOTE_SECOND: VIOLATION_NOTE_SECOND,
   STATUS_PENDING: STATUS_PENDING,
+  validQq: validQq,
   profile: profile,
   loadFeedback: loadFeedback,
   addFeedback: addFeedback

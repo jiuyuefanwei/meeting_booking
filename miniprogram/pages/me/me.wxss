@@ -8,6 +8,127 @@ page {
   background: #f4f7f7;
 }
 
+.feed {
+  display: flex;
+  flex-direction: column;
+}
+
+.feed-scroll {
+  flex: 1;
+  height: 0;
+  overflow-y: auto;
+}
+
+.feed-pad {
+  padding: 0 16px 16px;
+  box-sizing: border-box;
+}
+
+.feed-nav {
+  position: relative;
+  height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.feed-back {
+  width: 44px;
+  height: 44px;
+  margin-left: -14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+}
+
+.feed-chevron {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-left: 2px solid #1a1a1a;
+  border-bottom: 2px solid #1a1a1a;
+  transform: rotate(45deg);
+  box-sizing: border-box;
+  flex: none;
+}
+
+.feed-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 44px;
+  color: #1a1a1a;
+}
+
+.feed-card {
+  margin-top: 12px;
+}
+
+.feed-row {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #e6e6e6;
+  box-sizing: border-box;
+}
+
+.feed-card .feed-row:first-child {
+  border-top: none;
+}
+
+.feed-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 22px;
+  color: #1a1a1a;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.st {
+  display: flex;
+  align-items: center;
+  flex: none;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.st.wait { color: #b54708; }
+.st.ok { color: #067647; }
+.st.no { color: #b42318; }
+
+.dot {
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: currentColor;
+  flex: none;
+}
+
+.feed-foot {
+  flex: none;
+  padding: 8px 16px 12px;
+}
+
+.go {
+  height: 48px;
+  border-radius: 24px;
+  background: #005767;
+  color: #ffffff;
+  text-align: center;
+  line-height: 48px;
+  font-size: 16px;
+}
+
 .scroll {
   height: 100%;
 }
@@ -17,8 +138,71 @@ page {
   box-sizing: border-box;
 }
 
-.who {
-  margin-bottom: 16px;
+.hero {
+  padding: 0 20px 48px;
+  background: #005767;
+  box-sizing: border-box;
+}
+
+.hero-name {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 34px;
+  color: #ffffff;
+}
+
+.hero-id {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.sheet {
+  margin: -28px 16px 0;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 40, 48, 0.06);
+}
+
+.menu {
+  margin: 12px 16px 0;
+  padding: 0 16px;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  border-radius: 16px;
+  font-size: 16px;
+  color: #1a1a1a;
+  box-sizing: border-box;
+}
+
+.chev {
+  color: #c5c5c5;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.edit {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  flex: none;
+  background: center / 16px 16px no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E");
+}
+
+.out {
+  margin: 16px 16px 0;
+  height: 48px;
+  border-radius: 24px;
+  background: #ffffff;
+  color: #b42318;
+  text-align: center;
+  line-height: 48px;
+  font-size: 16px;
 }
 
 .name {
@@ -54,6 +238,7 @@ page {
   background: #ffffff;
   border-radius: 12px;
   padding: 0 16px;
+  overflow: visible;
 }
 
 .card.items {
@@ -99,6 +284,123 @@ page {
   font-size: 12px;
   line-height: 18px;
   text-align: center;
+  box-sizing: border-box;
+}
+
+.line-note {
+  position: relative;
+  z-index: 2;
+  overflow: visible;
+}
+
+.mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  box-sizing: border-box;
+  background: rgba(26, 26, 26, 0.28);
+}
+
+.qq-card {
+  width: 100%;
+  background: #ffffff;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.qq-title {
+  padding: 20px 16px 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+  color: #1a1a1a;
+}
+
+.qq-field {
+  display: block;
+  width: calc(100% - 32px);
+  height: 44px;
+  margin: 16px 16px 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  outline: none;
+  background: #f4f7f7;
+  box-sizing: border-box;
+  font-size: 16px;
+  color: #1a1a1a;
+}
+
+.qq-actions {
+  display: flex;
+  margin-top: 16px;
+  border-top: 1px solid #e6e6e6;
+}
+
+.qq-cancel,
+.qq-save {
+  flex: 1;
+  height: 48px;
+  line-height: 48px;
+  text-align: center;
+  font-size: 16px;
+}
+
+.qq-cancel {
+  color: #667085;
+}
+
+.qq-save {
+  border-left: 1px solid #e6e6e6;
+  color: #005767;
+  font-weight: 600;
+}
+
+.qq-save.off {
+  color: #c5c5c5;
+  font-weight: 400;
+}
+
+.pop-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  background: transparent;
+}
+
+.pop {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 248px;
+  padding: 10px 12px;
+  background: #32363a;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(26, 26, 26, 0.18);
+  box-sizing: border-box;
+}
+
+.pop-arrow {
+  display: block;
+  position: absolute;
+  top: -5px;
+  right: 5px;
+  width: 10px;
+  height: 10px;
+  background: #32363a;
+  transform: rotate(45deg);
   box-sizing: border-box;
 }
 
@@ -245,40 +547,12 @@ page {
   color: #b42318;
 }
 
-.mask {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  z-index: 10;
-  display: flex;
-  align-items: flex-end;
-  background: rgba(0, 0, 0, 0.4);
-}
-
-.panel {
-  width: 100%;
-  padding: 8px 16px 24px;
-  background: #ffffff;
-  border-radius: 12px 12px 0 0;
-  box-sizing: border-box;
-}
-
-.handle {
-  width: 36px;
-  height: 4px;
-  margin: 0 auto 16px;
-  border-radius: 2px;
-  background: #e6e6e6;
-}
-
 .note-line {
-  font-size: 16px;
-  line-height: 1.6;
-  color: #1a1a1a;
+  font-size: 13px;
+  line-height: 20px;
+  color: #ffffff;
 }
 
 .note-line + .note-line {
-  margin-top: 8px;
+  margin-top: 4px;
 }

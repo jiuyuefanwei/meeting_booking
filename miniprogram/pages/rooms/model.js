@@ -8,7 +8,7 @@ const HOURS = [8, 10, 14, 16, 18, 20].map(function (hour) {
   };
 });
 const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
-const TYPES = ["全部", "待确认", "作业教室", "面试厅"];
+const TYPES = ["全部", "作业教室", "面试厅"];
 const BANDS = [
   { id: "", label: "不限" },
   { id: "10", label: "10人以内" },
@@ -206,7 +206,13 @@ function selfOf(state) {
   const user = cardUser(state);
   const found = rosterBy(user.account);
   if (found) {
-    return found;
+    return {
+      account: found.account,
+      name: found.name,
+      qq: user.qq || found.qq || "",
+      opened: found.opened,
+      blacklist: found.blacklist
+    };
   }
   return {
     account: user.account || DEMO_USER.account,
@@ -682,11 +688,13 @@ function confirmBorrower(state) {
     return decorate(Object.assign({}, state, { sheet: "", borrowerQuery: "" }));
   }
   const same = state.card.bookerAccount === person.account;
+  const user = cardUser(state);
+  const nextQq = person.account === user.account && user.qq ? user.qq : (person.qq || "");
   return decorate(Object.assign({}, state, {
     card: Object.assign({}, state.card, {
       bookerName: person.name,
       bookerAccount: person.account,
-      qq: same ? state.card.qq : (person.qq || "")
+      qq: same ? state.card.qq : nextQq
     }),
     sheet: "",
     borrowerQuery: "",

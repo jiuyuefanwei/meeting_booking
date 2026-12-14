@@ -49,7 +49,7 @@
     <text>点击色块，查看借用者详情</text>
     <view class="q-wrap">
       <view class="q" catchtap="toggleHelp">?</view>
-      <view class="help" wx:if="{{helpOpen}}" catchtap="noop">{{help}}</view>
+      <view class="help" wx:if="{{helpOpen}}" catchtap="noop"><view class="help-arrow"></view>{{help}}</view>
     </view>
   </view>
   <view class="hours">
@@ -63,9 +63,12 @@
       data-name="{{item.name}}"
       catchtap="tapRow"
     >
-      <view class="g-name">
-        <text class="b">{{item.name}}</text>
-        <text class="sub">{{item.timelineLabel}}</text>
+      <view class="g-side">
+        <image class="g-pic" src="{{item.photo}}" mode="aspectFill" />
+        <view class="g-name">
+          <text class="b">{{item.name}}</text>
+          <text class="sub">{{item.timelineLabel}}</text>
+        </view>
       </view>
       <view class="track">
         <view

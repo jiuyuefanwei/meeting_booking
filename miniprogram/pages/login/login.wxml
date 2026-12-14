@@ -3,7 +3,6 @@
     <view class="body">
       <view class="hero" style="height: {{photoHeight}}px">
         <image wx:if="{{!photoFailed}}" class="hero-img" src="/images/school.jpg" mode="aspectFill" binderror="onPhotoError" />
-        <view class="hero-fade"></view>
       </view>
       <view class="card">
         <view class="title">计算机学院会议室空间预约</view>

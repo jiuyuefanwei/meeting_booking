@@ -189,22 +189,33 @@ page {
   left: 0;
   top: 24px;
   z-index: 3;
-  width: 220px;
+  width: 228px;
   box-sizing: border-box;
   margin: 0;
-  padding: 8px 12px;
-  background: #ffffff;
-  border: 1px solid #e6e6e6;
-  border-radius: 8px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: #667085;
+  padding: 10px 12px;
+  background: #32363a;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(26, 26, 26, 0.18);
+  font-size: 14px;
+  line-height: 22px;
+  color: #ffffff;
+}
+
+.help-arrow {
+  display: block;
+  position: absolute;
+  top: -5px;
+  left: 3px;
+  width: 10px;
+  height: 10px;
+  background: #32363a;
+  transform: rotate(45deg);
 }
 
 .hours {
   position: relative;
   height: 16px;
-  margin: 8px 12px 0 84px;
+  margin: 8px 12px 0 124px;
   color: #667085;
   font-size: 10px;
 }
@@ -237,9 +248,26 @@ page {
   box-sizing: border-box;
 }
 
-.g-name {
-  width: 62px;
+.g-side {
+  width: 102px;
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.g-pic {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex: none;
+  background: #d6e6e8;
+  object-fit: cover;
+}
+
+.g-name {
+  flex: 1;
+  min-width: 0;
 }
 
 .g-name .b {
