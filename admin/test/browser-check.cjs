@@ -30,10 +30,10 @@ const server = http.createServer((req,res)=>{
     await page.getByRole('button',{name:'登录',exact:true}).click(); assert.equal(await page.locator('.login').count(),1);
     await page.locator('#login-account').fill('reviewer'); await page.getByRole('button',{name:'登录',exact:true}).click(); assert.equal(await page.locator('.login').count(),1);
     await page.locator('#login-account').fill('   '); await page.locator('#login-password').fill('   ');await page.getByRole('button',{name:'登录',exact:true}).click();assert.equal(await page.locator('.login').count(),1);
-    const photo=await page.locator('.school-photo').boundingBox(); assert.equal(photo.width,720);assert.equal(photo.height,900);
-    await shot('login'); await login(); checks.push('empty/whitespace login rejected; valid login; full-height 50/50 layout');
+    const photo=await page.locator('.school-photo').boundingBox(); assert.equal(photo.width,1008);assert.equal(photo.height,900);
+    await shot('login'); await login(); checks.push('empty/whitespace login rejected; valid login; full-height photo-led layout');
     const geometry=await page.evaluate(()=>Object.fromEntries(['.side','.main','.card'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return[s,{bottom:r.bottom,height:r.height,width:r.width}]})));
-    assert.equal(geometry['.side'].width,200);assert.equal(geometry['.side'].bottom,900);assert.equal(geometry['.main'].bottom,900);assert.equal(geometry['.card'].bottom,876);
+    assert.equal(geometry['.side'].width,216);assert.equal(geometry['.side'].bottom,900);assert.equal(geometry['.main'].bottom,900);assert.equal(geometry['.card'].bottom,876);
     assert.deepEqual(await page.locator('nav button').allTextContents(),['管理预约申请','会议室管理','申诉审核与处理','用户权限管理']);
     await shot('reservations'); checks.push('navigation order and full-window shell geometry');
     await page.getByRole('button',{name:'选择释放',exact:true}).first().click();
