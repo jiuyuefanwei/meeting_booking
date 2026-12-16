@@ -11,7 +11,7 @@ const API_ROOMS = [
   { name: "7081", room_type: "待确认", capacity: 10, capacity_label: "10人以内", bookable: true },
   { name: "7091", room_type: "待确认", capacity: 10, capacity_label: "10人以内", bookable: true, door_password: "709191" },
   { name: "7119", room_type: "待确认", capacity: 70, capacity_label: "70人以内", bookable: true },
-  { name: "7052", room_type: "作业教室", capacity: 40, capacity_label: "40人以内", bookable: true },
+  { name: "7052", room_type: "会议室", capacity: 40, capacity_label: "40人以内", bookable: true },
   { name: "7117", room_type: "面试厅", capacity: null, capacity_label: "面试厅", bookable: false }
 ];
 
@@ -46,9 +46,10 @@ test("room page asks each room for 08:00-22:00 and keeps the server fields", asy
   }, model.initialState(TODAY));
   assert.equal(calls[0].path, "/api/rooms");
   assert.equal(calls[0].method, "GET");
-  assert.equal(calls.length, 7);
-  calls.slice(1).forEach(function (call) {
-    assert.equal(call.path, "/api/reservations");
+  assert.equal(calls.filter(function (call) { return call.path === "/api/borrowers"; }).length, 1);
+  const reservationCalls = calls.filter(function (call) { return call.path === "/api/reservations"; });
+  assert.equal(reservationCalls.length, 6);
+  reservationCalls.forEach(function (call) {
     assert.equal(call.data.from, "2026-12-03T08:00+08:00");
     assert.equal(call.data.to, "2026-12-03T22:00+08:00");
   });
@@ -61,7 +62,7 @@ test("room page asks each room for 08:00-22:00 and keeps the server fields", asy
   assert.equal(room.events[0].blockText, "计科 2 班班会");
   assert.equal(room.events[0].left, "42.857%");
   assert.equal(Object.prototype.hasOwnProperty.call(loaded.roomList[2], "door_password"), false);
-  assert.equal(loaded.roomList[4].filterLabel, "作业教室 · 40人以内");
+  assert.equal(loaded.roomList[4].filterLabel, "会议室 · 40人以内");
   assert.equal(loaded.roomList[5].timelineLabel, "面试厅");
   assert.equal(loaded.roomList[5].filterLabel, "面试厅");
   assert.equal(loaded.roomList[5].bookable, false);
@@ -89,6 +90,7 @@ test("submit posts the card and shows the server message unchanged", async funct
   })[0];
   assert.deepEqual(post.data, {
     room: "7081",
+    booker_account: "T1001",
     booker_name: "张老师",
     qq: "10086001",
     reason: "补课",

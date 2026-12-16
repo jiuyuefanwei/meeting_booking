@@ -11,8 +11,7 @@ Page({
     current: null,
     askCancel: false,
     showPassword: false,
-    doorPassword: model.DOOR_PASSWORD,
-    owner: "张老师",
+    owner: "",
     statusBarHeight: 20
   },
 
@@ -34,21 +33,36 @@ Page({
   },
 
   onLoad() {
-    this.local = model.emptyLocal();
     const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
     this.setData({ statusBarHeight: info.statusBarHeight || 20 });
+  },
+
+  showTab() {
+    const bar = this.getTabBar && this.getTabBar();
+    if (bar) {
+      bar.refresh("/pages/reservations/reservations");
+    }
   },
 
   onShow() {
     if (!session.requireLogin()) {
       return;
     }
-    if (!this.local) {
-      this.local = model.emptyLocal();
-    }
+    this.showTab();
     const stored = getApp().globalData || {};
-    this.setData({ owner: stored.name || "张老师" });
+    this.setData({ owner: stored.name || "" });
     this.refresh();
+    const self = this;
+    request({ path: "/api/me", method: "GET" }).then(function (body) {
+      const app = getApp();
+      if (app && app.globalData) {
+        app.globalData.role = body.role;
+        app.globalData.is_student_admin = body.is_student_admin === true;
+        app.globalData.name = body.name;
+      }
+      self.setData({ owner: body.name || "" });
+      self.showTab();
+    }).catch(function () {});
   },
 
   current() {
@@ -64,12 +78,11 @@ Page({
   refresh() {
     const self = this;
     model.loadMine(request).then(function (items) {
-      const visible = model.applyLocal(items, self.local);
-      const stillThere = visible.some(function (item) {
+      const stillThere = items.some(function (item) {
         return item.id === self.data.currentId;
       });
       self.applyView({
-        items: visible,
+        items: items,
         error: "",
         mode: stillThere ? self.data.mode : "list",
         currentId: stillThere ? self.data.currentId : ""
@@ -100,9 +113,14 @@ Page({
   },
 
   confirmCancel() {
-    this.local = model.cancel(this.local, this.data.currentId);
-    this.applyView({ askCancel: false, mode: "list", currentId: "", showPassword: false });
-    this.refresh();
+    const self = this;
+    const id = this.data.currentId;
+    request({ path: "/api/reservations/cancel", method: "POST", data: { id: id } }).then(function () {
+      self.applyView({ askCancel: false, mode: "list", currentId: "", showPassword: false });
+      self.refresh();
+    }).catch(function (error) {
+      self.setData({ askCancel: false, error: error.message || "当前不能取消" });
+    });
   },
 
   openScan() {
@@ -120,17 +138,25 @@ Page({
     if (!item) {
       return;
     }
-    const result = model.scan(this.local, item, matched ? item.room : "其他空间");
-    this.local = result.local;
-    if (!result.matched) {
-      this.setData({ error: result.error });
-      return;
-    }
-    const items = model.applyLocal(this.data.items, this.local);
-    this.applyView({ items: items, mode: "detail", error: "" });
+    const self = this;
+    request({
+      path: "/api/reservations/checkin",
+      method: "POST",
+      data: { id: item.id, room: matched ? item.room : "其他空间" }
+    }).then(function () {
+      return model.loadMine(request);
+    }).then(function (items) {
+      self.applyView({ items: items, mode: "detail", currentId: item.id, error: "" });
+    }).catch(function (error) {
+      self.setData({ error: error.message || "当前不能签到" });
+    });
   },
 
   scanMatch() {
     this.scanAs(true);
+  },
+
+  scanOther() {
+    this.scanAs(false);
   }
 });

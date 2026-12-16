@@ -34,8 +34,8 @@
       <view class="line">
         <text class="k">门锁密码</text>
         <view class="secret">
-          <text class="code">{{showPassword ? doorPassword : '•••••••••'}}</text>
-          <view class="eye {{showPassword ? 'on' : ''}}" bindtap="togglePassword"></view>
+          <text class="code">{{current.doorPassword ? (showPassword ? current.doorPassword : '•••••••••') : '已失效'}}</text>
+          <view wx:if="{{current.doorPassword}}" class="eye {{showPassword ? 'on' : ''}}" bindtap="togglePassword"></view>
         </view>
       </view>
     </view>
@@ -67,7 +67,7 @@
     </view>
   </view>
   <view class="finder">
-    <view class="frame" bindtap="scanMatch">
+    <view class="frame">
       <view class="corner"></view>
       <view class="corner"></view>
       <view class="corner"></view>
@@ -77,4 +77,8 @@
     <view class="scan-tip">对准门口二维码</view>
   </view>
   <view class="error" wx:if="{{error}}">{{error}}</view>
+  <view class="scan-actions">
+    <view class="btn" bindtap="scanMatch">识别到本空间</view>
+    <view class="btn ghost" bindtap="scanOther">识别到其他空间</view>
+  </view>
 </view>

@@ -76,7 +76,7 @@ test("reservation list comes from mine, while cancel password and scan stay loca
 
 test("me and appeal use the local demo record", function () {
   const page = me.profile({ name: "张老师", qq: "10086001", account: "T1001" });
-  assert.equal(page.violations, 1);
+  assert.equal(page.violations, 0);
   assert.equal(page.blacklist, "未停约");
   const markup = fs.readFileSync(path.join(__dirname, "../pages/me/me.wxml"), "utf8");
   assert.equal(markup.indexOf("退出登录") >= 0, true);

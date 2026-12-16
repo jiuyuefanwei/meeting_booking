@@ -1,15 +1,16 @@
 const model = require("./model.js");
 const session = require("../login/session.js");
+const request = require("../../utils/request.js").request;
 
 Page({
   data: {
     mode: "home",
     statusBarHeight: 20,
-    name: "张老师",
-    qq: "10086001",
-    violations: 1,
+    name: "",
+    qq: "",
+    violations: 0,
     blacklist: "未停约",
-    account: "T1001",
+    account: "",
     explainOpen: false,
     qqOpen: false,
     qqDraft: "",
@@ -31,8 +32,39 @@ Page({
     if (!session.requireLogin()) {
       return;
     }
-    const stored = getApp().globalData || {};
-    this.setData(Object.assign({}, model.profile(stored), { feedbacks: model.loadFeedback() }));
+    const bar = this.getTabBar && this.getTabBar();
+    if (bar) {
+      bar.refresh("/pages/me/me");
+    }
+    this.loadProfile();
+  },
+
+  loadProfile() {
+    const self = this;
+    request({ path: "/api/me", method: "GET" }).then(function (body) {
+      const app = getApp();
+      if (app && app.globalData) {
+        app.globalData.name = body.name;
+        app.globalData.qq = body.qq;
+        app.globalData.account = body.account;
+        app.globalData.role = body.role;
+        app.globalData.is_student_admin = body.is_student_admin === true;
+        app.globalData.violations = body.violations;
+        app.globalData.blacklist = body.blacklist;
+      }
+      self.setData(model.profile(body));
+      const nextBar = self.getTabBar && self.getTabBar();
+      if (nextBar) {
+        nextBar.refresh("/pages/me/me");
+      }
+    }).catch(function () {
+      self.setData(model.profile(getApp().globalData || {}));
+    });
+    request({ path: "/api/feedback", method: "GET" }).then(function (list) {
+      self.setData({ feedbacks: list });
+    }).catch(function () {
+      self.setData({ feedbacks: [] });
+    });
   },
 
   toggleExplain() {
@@ -67,17 +99,23 @@ Page({
     if (!model.validQq(raw)) {
       return;
     }
-    const app = getApp();
-    if (app && app.globalData) {
-      app.globalData.qq = raw;
-    }
-    this.setData({ qq: raw, qqOpen: false });
+    const self = this;
+    request({ path: "/api/me/qq", method: "POST", data: { qq: raw } }).then(function (body) {
+      const app = getApp();
+      if (app && app.globalData) {
+        app.globalData.qq = body.qq;
+      }
+      self.setData({ qq: body.qq, qqOpen: false });
+    }).catch(function () {
+      self.setData({ qqOpen: false });
+    });
   },
 
   noop() {},
 
   openFeedback() {
-    this.setData({ mode: "feedback", feedbacks: model.loadFeedback() });
+    this.setData({ mode: "feedback" });
+    this.loadProfile();
   },
 
   backHome() {
@@ -148,18 +186,30 @@ Page({
       this.setData({ formError: "请填写反馈内容" });
       return;
     }
-    const next = model.addFeedback({
-      title: title,
-      content: content,
-      phone: (draft.phone || "").trim(),
-      images: this.data.images.map(function (item) { return item.path; }),
-      createdAt: Date.now()
+    const self = this;
+    request({
+      path: "/api/feedback",
+      method: "POST",
+      data: {
+        title: title,
+        content: content,
+        phone: (draft.phone || "").trim(),
+        image_count: this.data.images.length
+      }
+    }).then(function () {
+      self.setData({ mode: "feedback", formError: "" });
+      self.loadProfile();
+    }).catch(function (error) {
+      self.setData({ formError: error.message || "请填写反馈内容" });
     });
-    this.setData({ mode: "feedback", feedbacks: next, formError: "" });
   },
 
   logout() {
-    session.clearSession(getApp().globalData);
-    wx.reLaunch({ url: "/pages/login/login" });
+    const app = getApp();
+    function leave() {
+      session.clearSession(app.globalData);
+      wx.reLaunch({ url: "/pages/login/login" });
+    }
+    request({ path: "/api/auth/logout", method: "POST" }).then(leave, leave);
   }
 });

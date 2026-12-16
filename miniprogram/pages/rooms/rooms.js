@@ -40,6 +40,15 @@ Page({
     if (!session.requireLogin()) {
       return;
     }
+    const stored = getApp().globalData || {};
+    if (!session.canBook(stored)) {
+      wx.switchTab({ url: "/pages/reservations/reservations" });
+      return;
+    }
+    const bar = this.getTabBar && this.getTabBar();
+    if (bar) {
+      bar.refresh("/pages/rooms/rooms");
+    }
     this.load(this.data);
   },
 

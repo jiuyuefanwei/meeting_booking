@@ -295,17 +295,17 @@ Promise.all([
   function renderReservations() {
     if (resMode === "scan") {
       const err = resError ? '<div class="error">' + esc(resError) + "</div>" : "";
-      return '<div class="screen scan"><div class="status-gap" style="height:44px"></div><div class="nav"><div class="close" data-action="back-detail"><i class="xmark"></i></div></div><div class="finder"><div class="frame" data-action="scan-match"><i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="beam"></i></div><div class="scan-tip">对准门口二维码</div></div>' + err + "</div>";
+      return '<div class="screen scan"><div class="status-gap" style="height:44px"></div><div class="nav"><div class="close" data-action="back-detail"><i class="xmark"></i></div></div><div class="finder"><div class="frame"><i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="beam"></i></div><div class="scan-tip">对准门口二维码</div></div>' + err + '<div class="scan-actions"><button class="btn" type="button" data-action="scan-match">识别到本空间</button><button class="btn ghost" type="button" data-action="scan-other">识别到其他空间</button></div></div>';
     }
     if (resMode === "detail") {
       const item = currentReservation();
       if (!item) return renderReservationsList();
-      const secret = showPassword ? esc(reservations.DOOR_PASSWORD) : "•••••••••";
+      const secret = item.doorPassword ? (showPassword ? esc(item.doorPassword) : "•••••••••") : "已失效";
       const dock = item.status === "未签到"
         ? '<div class="dock"><button class="btn ghost" type="button" data-action="ask-cancel">取消预约</button><button class="btn" type="button" data-action="open-scan">扫码签到</button></div>'
         : (item.status === "使用中" ? '<div class="dock quiet"><div class="hint">已签到，占用到结束时间</div></div>' : "");
       const ask = askCancel ? '<div class="mask" data-action="dismiss-cancel"><div class="dialog" data-action="noop"><div class="hello">确定取消这次预约？</div><div class="note">取消后该时段会空出，不记违约</div><div class="dock"><button class="btn ghost" type="button" data-action="dismiss-cancel">返回</button><button class="btn danger" type="button" data-action="confirm-cancel">确定取消</button></div></div></div>' : "";
-      return '<div class="screen detail"><div class="status-gap" style="height:44px"></div><div class="nav"><div class="back" data-action="back-list"><i class="chevron"></i><span>返回</span></div></div><div class="list-scroll"><div class="sheet"><div class="line"><span class="k">空间</span><span>' + esc(item.room) + '</span></div><div class="line"><span class="k">开始</span><span>' + esc(item.startText) + '</span></div><div class="line"><span class="k">结束</span><span>' + esc(item.endText) + '</span></div><div class="line"><span class="k">借用原因</span><span>' + esc(item.reason) + '</span></div><div class="line"><span class="k">状态</span><span>' + esc(item.status) + '</span></div><div class="line"><span class="k">门锁密码</span><span class="secret"><span class="code">' + secret + "</span>" + eyeHtml() + "</span></div></div></div>" + dock + ask + "</div>";
+      return '<div class="screen detail"><div class="status-gap" style="height:44px"></div><div class="nav"><div class="back" data-action="back-list"><i class="chevron"></i><span>返回</span></div></div><div class="list-scroll"><div class="sheet"><div class="line"><span class="k">空间</span><span>' + esc(item.room) + '</span></div><div class="line"><span class="k">开始</span><span>' + esc(item.startText) + '</span></div><div class="line"><span class="k">结束</span><span>' + esc(item.endText) + '</span></div><div class="line"><span class="k">借用原因</span><span>' + esc(item.reason) + '</span></div><div class="line"><span class="k">状态</span><span>' + esc(item.status) + '</span></div><div class="line"><span class="k">门锁密码</span><span class="secret"><span class="code">' + secret + "</span>" + (item.doorPassword ? eyeHtml() : "") + "</span></div></div></div>" + dock + ask + "</div>";
     }
     return renderReservationsList();
   }
@@ -360,8 +360,10 @@ Promise.all([
     root.className = "view-" + screen;
     style.textContent = scoped(cssFor[screen] || "", ".view-" + screen) + (screen === "rooms" ? scoped(ROOMS_EXTRA, ".view-rooms") : "") + ".view-reservations .mask,.view-me .mask,.view-me .pop-mask{position:absolute;}.view-login .scroll,.view-me .scroll{overflow-y:auto;}.view-login .btn,.view-reservations .btn,.view-me .btn{border:0;}.view-reservations .btn.ghost{border:1px solid #d5e0e2;}.view-reservations .btn.danger{background:#b42318;color:#fff;border:1px solid #b42318;}.view-reservations .frame{cursor:pointer;}@keyframes beam{from{top:16px;}to{top:200px;}}.view-me .btn.ghost{border:1px solid #005767;}";
     tabs.hidden = !auth;
+    const allowed = auth && (auth.role === "teacher" || auth.is_student_admin === true);
     tabs.querySelectorAll("button").forEach(function (button) {
       button.className = button.dataset.screen === screen ? "on" : "";
+      button.hidden = button.dataset.screen === "rooms" && !allowed;
     });
     document.getElementById("nav").textContent = TITLES[screen];
     if (screen === "login") root.innerHTML = renderLogin();
@@ -415,11 +417,22 @@ Promise.all([
       paint();
       return;
     }
-    if (next === "rooms") enterRooms();
+    if (next === "rooms") {
+      if (auth.role === "teacher" || auth.is_student_admin) enterRooms();
+      else enterReservations();
+    }
     else if (next === "reservations") enterReservations();
     else {
       screen = "me";
       paint();
+      apiRequest({ path: "/api/me", method: "GET" }).then(function (body) {
+        auth = Object.assign({}, auth, body, { token: auth.token, is_student_admin: body.is_student_admin === true });
+        paint();
+      });
+      apiRequest({ path: "/api/feedback", method: "GET" }).then(function (list) {
+        feedbacks = list;
+        paint();
+      });
     }
   }
 
@@ -435,7 +448,7 @@ Promise.all([
       if (node && node.dataset.action === "login") {
         loginError = "";
         apiRequest({ path: "/api/auth/login", method: "POST", data: { account: account, password: password } }).then(function (body) {
-          auth = { token: body.token, account: body.account, name: body.name, qq: body.account === "T1001" ? "10086001" : body.account === "S2002" ? "10086003" : body.account === "S2001" ? "10086002" : "" };
+          auth = { token: body.token, account: body.account, name: body.name, role: body.role, is_student_admin: body.is_student_admin === true, qq: body.qq || "" };
           account = "";
           password = "";
           resLocal = reservations.emptyLocal();
@@ -448,7 +461,8 @@ Promise.all([
           draft = { title: "", content: "", phone: "" };
           meImages = [];
           formError = "";
-          enterRooms();
+          if (auth.role === "teacher" || auth.is_student_admin) enterRooms();
+          else enterReservations();
         }).catch(function (error) {
           loginError = error.message || "登录失败";
           paint();
@@ -482,12 +496,16 @@ Promise.all([
         askCancel = false;
         paint();
       } else if (action === "confirm-cancel") {
-        resLocal = reservations.cancel(resLocal, resId);
-        resItems = reservations.applyLocal(resItems, resLocal);
-        resMode = "list";
-        resId = "";
-        askCancel = false;
-        paint();
+        apiRequest({ path: "/api/reservations/cancel", method: "POST", data: { id: resId } }).then(function () {
+          resMode = "list";
+          resId = "";
+          askCancel = false;
+          enterReservations();
+        }).catch(function (error) {
+          askCancel = false;
+          resError = error.message || "当前不能取消";
+          paint();
+        });
       } else if (action === "open-scan") {
         resMode = "scan";
         resError = "";
@@ -496,19 +514,16 @@ Promise.all([
         resMode = "detail";
         resError = "";
         paint();
-      } else if (action === "scan-match") {
+      } else if (action === "scan-match" || action === "scan-other") {
         const item = currentReservation();
-        const result = reservations.scan(resLocal, item, item.room);
-        resLocal = result.local;
-        if (!result.matched) {
-          resError = result.error;
+        apiRequest({ path: "/api/reservations/checkin", method: "POST", data: { id: item.id, room: action === "scan-match" ? item.room : "其他空间" } }).then(function () {
+          resMode = "detail";
+          resError = "";
+          enterReservations();
+        }).catch(function (error) {
+          resError = error.message || "当前不能签到";
           paint();
-          return;
-        }
-        resItems = reservations.applyLocal(resItems, resLocal);
-        resMode = "detail";
-        resError = "";
-        paint();
+        });
       }
       return;
     }
@@ -532,9 +547,11 @@ Promise.all([
         paint();
       } else if (action === "save-qq") {
         if (!meModel.validQq(qqDraft)) return;
-        auth.qq = qqDraft;
-        qqOpen = false;
-        paint();
+        apiRequest({ path: "/api/me/qq", method: "POST", data: { qq: qqDraft } }).then(function (body) {
+          auth.qq = body.qq;
+          qqOpen = false;
+          paint();
+        });
       } else if (action === "open-explain") {
         explainOpen = !explainOpen;
         paint();
@@ -569,15 +586,19 @@ Promise.all([
         if (!title) formError = "请填写标题";
         else if (!content) formError = "请填写反馈内容";
         else {
-          feedbacks = [{
-            id: "f" + Date.now(),
-            title: title,
-            content: content,
-            phone: (draft.phone || "").trim(),
-            status: meModel.STATUS_PENDING
-          }].concat(feedbacks);
-          meMode = "feedback";
-          formError = "";
+          apiRequest({
+            path: "/api/feedback",
+            method: "POST",
+            data: { title: title, content: content, phone: (draft.phone || "").trim(), image_count: meImages.length }
+          }).then(function () {
+            meMode = "feedback";
+            formError = "";
+            showScreen("me");
+          }).catch(function (error) {
+            formError = error.message || "请填写反馈内容";
+            paint();
+          });
+          return;
         }
         paint();
       } else if (action === "logout") {

@@ -48,7 +48,12 @@ function loadDay(request, state) {
     return Promise.resolve(state);
   }
   const window = dayWindow(state.selected);
-  return request({ path: "/api/rooms", method: "GET" }).then(function (rooms) {
+  return Promise.all([
+    request({ path: "/api/rooms", method: "GET" }),
+    request({ path: "/api/borrowers", method: "GET" })
+  ]).then(function (pair) {
+    const rooms = pair[0];
+    const withRoster = model.setRoster(state, pair[1]);
     return Promise.all(rooms.map(function (room) {
       return request({
         path: "/api/reservations",
@@ -62,7 +67,7 @@ function loadDay(request, state) {
           bookings.push(mapBooking(item));
         });
       });
-      return model.applyRemote(state, rooms.map(mapRoom), bookings);
+      return model.applyRemote(withRoster, rooms.map(mapRoom), bookings);
     });
   }).catch(function (error) {
     return model.showError(state, error && error.message ? error.message : "");

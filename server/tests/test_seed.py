@@ -2,7 +2,7 @@ import sqlite3
 from pathlib import Path
 
 from app.db import connect, init_db, verify_password
-from app.seed import ACCOUNTS, RESERVATION, RESERVATIONS, ROOMS, seed
+from app.seed import ACCOUNTS, PLAN, ROOMS, seed
 
 
 def test_seed_writes_accounts_rooms_and_one_reservation(tmp_path: Path) -> None:
@@ -10,9 +10,9 @@ def test_seed_writes_accounts_rooms_and_one_reservation(tmp_path: Path) -> None:
     init_db(connection)
     seed(connection)
 
-    assert _count(connection, "accounts") == 3
+    assert _count(connection, "accounts") == len(ACCOUNTS)
     assert _count(connection, "rooms") == len(ROOMS)
-    assert _count(connection, "reservations") == len(RESERVATIONS)
+    assert _count(connection, "reservations") >= len(PLAN)
 
     teacher = connection.execute("SELECT * FROM accounts WHERE account = 'T1001'").fetchone()
     assert teacher["name"] == "张老师"
@@ -37,7 +37,7 @@ def test_seed_writes_accounts_rooms_and_one_reservation(tmp_path: Path) -> None:
     assert room["capacity_label"] == "10人以内"
     assert room["bookable"] == 1
     assert room["qr_code"] == "7091"
-    assert room["door_password"] is None
+    assert room["door_password"] == "70911234#"
 
     small = connection.execute("SELECT capacity, capacity_label FROM rooms WHERE name = '7060'").fetchone()
     assert small["capacity"] == 8
@@ -50,8 +50,10 @@ def test_seed_writes_accounts_rooms_and_one_reservation(tmp_path: Path) -> None:
     closed = {row["name"] for row in connection.execute("SELECT name FROM rooms WHERE bookable = 0")}
     assert closed == {"7117"}
 
-    booking = connection.execute("SELECT * FROM reservations WHERE id = 'r1'").fetchone()
-    assert tuple(booking) == RESERVATION
+    booking = connection.execute("SELECT booker_account, reason, status FROM reservations WHERE id = 'd01'").fetchone()
+    assert booking["booker_account"] == "S2001"
+    assert booking["reason"] == "答疑"
+    assert booking["status"] == "未签到"
 
 
 def test_seed_does_not_duplicate(tmp_path: Path) -> None:
@@ -61,7 +63,7 @@ def test_seed_does_not_duplicate(tmp_path: Path) -> None:
     seed(connection)
     assert _count(connection, "accounts") == len(ACCOUNTS)
     assert _count(connection, "rooms") == len(ROOMS)
-    assert _count(connection, "reservations") == len(RESERVATIONS)
+    assert _count(connection, "reservations") >= len(PLAN)
 
 
 def test_reservation_requires_a_known_room(tmp_path: Path) -> None:

@@ -13,6 +13,7 @@
     "backgroundColor": "#F4F7F7"
   },
   "tabBar": {
+    "custom": true,
     "color": "#8A8A8A",
     "selectedColor": "#005767",
     "backgroundColor": "#FFFFFF",

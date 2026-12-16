@@ -32,7 +32,7 @@ Page({
     const self = this;
     session.login(request, this.data.account, this.data.password).then(function (next) {
       session.applySession(getApp().globalData, next);
-      wx.switchTab({ url: "/pages/rooms/rooms" });
+      wx.switchTab({ url: session.homePath(next) });
     }).catch(function (error) {
       self.setData({ error: error.message || "登录失败" });
     });

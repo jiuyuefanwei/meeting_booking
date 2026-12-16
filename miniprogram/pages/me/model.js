@@ -10,11 +10,11 @@ function validQq(value) {
 function profile(session) {
   const stored = session || {};
   return {
-    name: stored.name || "张老师",
-    qq: stored.qq || "10086001",
-    violations: 1,
-    blacklist: "未停约",
-    account: stored.account || "T1001"
+    name: stored.name || "",
+    qq: stored.qq || "",
+    violations: Number(stored.violations || 0),
+    blacklist: stored.blacklist || "未停约",
+    account: stored.account || ""
   };
 }
 

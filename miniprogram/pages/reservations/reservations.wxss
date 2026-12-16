@@ -389,6 +389,14 @@ page {
   color: rgba(255, 255, 255, 0.92);
 }
 
+.scan-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 12px;
+  padding: 0 0 24px;
+}
+
 .scan .error {
   margin: 0 0 8px;
   text-align: center;

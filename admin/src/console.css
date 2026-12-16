@@ -38,11 +38,18 @@ tr.selected { background: #F4F7F7; }
 .empty { color: #667085; text-align: center; padding: 24px; }
 .reservation-tools { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
 .reservation-tools input { width: 180px; margin: 0; }
-.release { padding: 24px; border: 1px solid #E6E6E6; border-radius: 12px; }
-.release h2 { margin-bottom: 16px; }
-.release input[type=text] { max-width: 100%; margin-top: 8px; }
-.release .check { margin: 8px 0 16px; }
-.danger { background: #B42318; color: white; border: 0; height: 44px; border-radius: 8px; padding: 0 24px; font-size: 16px; }
+.danger { background: #B42318; color: white; border: 0; height: 44px; border-radius: 8px; padding: 0 24px; font-size: 22px; font-family: "微软雅黑", "Microsoft YaHei", sans-serif; }
+.modal-dialog { width: min(480px, calc(100vw - 48px)); max-height: calc(100dvh - 48px); border: 0; padding: 0; border-radius: 12px; color: #1A1A1A; background: #fff; }
+.modal-dialog::backdrop { background: rgb(26 26 26 / 40%); }
+.modal-form { display: flex; flex-direction: column; max-height: calc(100dvh - 48px); }
+.modal-dialog .hint { margin: 0 0 16px; }
+.modal-dialog .field { margin-bottom: 16px; }
+.modal-dialog .field label { display: block; margin-bottom: 8px; }
+.modal-dialog input[type=text] { width: 100%; max-width: none; margin: 0; }
+.modal-dialog .check { margin: 0; }
+.modal-dialog .error { margin-top: 12px; }
+.drawer-footer .secondary,
+.drawer-footer .danger { width: auto; }
 .cover { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; display: block; }
 .room-password { overflow-wrap: anywhere; max-width: 160px; }
 .release-note { margin-top: 8px; color: #667085; font-size: 22px; overflow-wrap: anywhere; }
@@ -55,8 +62,10 @@ tr.selected { background: #F4F7F7; }
 .field { margin-bottom: 16px; }
 .room-form input:not([type=checkbox]):not([type=file]), .room-form select { width: 100%; height: 44px; border: 1px solid #E6E6E6; background: #fff; border-radius: 8px; padding: 0 12px; font: inherit; margin: 0; }
 .room-form input:disabled { color: #667085; background: #F4F7F7 !important; }
-.room-form input[type=file] { width: 100%; font: inherit; font-size: 14px; }
-.cover-preview { width: 100%; height: 144px; object-fit: cover; border-radius: 8px; margin-top: 12px; }
+.room-form input[type=file] { width: 100%; font-family: "微软雅黑", "Microsoft YaHei", sans-serif; font-size: 22px; }
+.room-form .hint { font-family: "微软雅黑", "Microsoft YaHei", sans-serif; font-size: 22px; font-weight: 400; }
+.cover-preview { width: 100%; height: 144px; object-fit: cover; border-radius: 8px; margin: 8px 0 12px; display: block; }
+.cover-preview.is-empty { display: flex; align-items: center; justify-content: center; background: #F4F7F7; color: #667085; font-family: "微软雅黑", "Microsoft YaHei", sans-serif; font-size: 22px; font-weight: 400; }
 .drawer-footer { padding: 16px 24px; display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid #E6E6E6; }
 .drawer-footer .primary { width: auto; padding: 0 24px; }
 .drawer-close { border: 0; background: #fff; color: #667085; padding: 8px; font: inherit; }

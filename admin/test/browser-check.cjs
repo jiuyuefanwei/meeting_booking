@@ -27,8 +27,8 @@ const server = http.createServer((req,res)=>{
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
     const shot=async name=>{if(process.env.ADMIN_SCREENSHOT_DIR){fs.mkdirSync(process.env.ADMIN_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.ADMIN_SCREENSHOT_DIR,name+'.png'),fullPage:true});}};
     const login=async()=>{await page.locator('#login-account').fill('reviewer');await page.locator('#login-password').fill('demo-pass');await page.getByRole('button',{name:'登录',exact:true}).click();};
-    await page.getByRole('button',{name:'登录',exact:true}).click(); assert.equal(await page.locator('.login').count(),1);
-    await page.locator('#login-account').fill('reviewer'); await page.getByRole('button',{name:'登录',exact:true}).click(); assert.equal(await page.locator('.login').count(),1);
+    await page.locator('#login-account').fill(''); await page.locator('#login-password').fill(''); await page.getByRole('button',{name:'登录',exact:true}).click(); assert.equal(await page.locator('.login').count(),1);
+    await page.locator('#login-account').fill('reviewer'); await page.locator('#login-password').fill(''); await page.getByRole('button',{name:'登录',exact:true}).click(); assert.equal(await page.locator('.login').count(),1);
     await page.locator('#login-account').fill('   '); await page.locator('#login-password').fill('   ');await page.getByRole('button',{name:'登录',exact:true}).click();assert.equal(await page.locator('.login').count(),1);
     const photo=await page.locator('.school-photo').boundingBox(); assert.equal(photo.width,1008);assert.equal(photo.height,900);
     await shot('login'); await login(); checks.push('empty/whitespace login rejected; valid login; full-height photo-led layout');
@@ -60,7 +60,7 @@ const server = http.createServer((req,res)=>{
     assert.match(await page.locator('tbody').innerText(),/7092/);assert.match(await page.locator('tbody').innerText(),/70911234#/);
     await page.getByRole('button',{name:'新增空间',exact:true}).click();await page.locator('#room-name').fill('7092');await page.locator('#room-label').fill('12人以内');await page.locator('#save-room').click();assert.match(await page.locator('#room-error').innerText(),/空间名称已存在/);
     await page.locator('#room-name').fill('面试厅');await page.locator('#save-room').click();assert.match(await page.locator('#room-error').innerText(),/唯一的面试厅/);
-    await page.locator('#room-name').fill('7120');await page.locator('#room-capacity').fill('12');await page.locator('#room-type').selectOption('作业教室');await page.locator('#room-bookable').uncheck();
+    await page.locator('#room-name').fill('7120');await page.locator('#room-capacity').fill('12');await page.locator('#room-type').selectOption('会议室');await page.locator('#room-bookable').uncheck();
     await page.locator('#cover-file').setInputFiles(path.join(root,'images/rooms/7052.jpg'));
     await page.waitForFunction(()=>!document.querySelector('#save-room').disabled&&document.querySelector('#cover-preview').src.startsWith('data:'));
     await shot('room-drawer'); await page.locator('#save-room').click();assert.equal(await page.locator('tbody tr').count(),7);

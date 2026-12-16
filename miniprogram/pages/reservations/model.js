@@ -25,7 +25,8 @@ function mapMine(item) {
     rangeText: clockRange(item),
     photo: PHOTOS[item.room] || "",
     startText: item.start.slice(0, 16).replace("T", " "),
-    endText: item.end.slice(0, 16).replace("T", " ")
+    endText: item.end.slice(0, 16).replace("T", " "),
+    doorPassword: item.door_password || ""
   };
 }
 

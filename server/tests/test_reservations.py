@@ -1,5 +1,5 @@
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -8,7 +8,7 @@ from app.db import connect, init_db
 from app.main import create_app
 from app.reservations import create_reservation
 from app.rules import BEIJING
-from app.seed import RESERVATIONS, seed
+from app.seed import seed
 
 NOW = datetime(2026, 12, 3, 9, 0, tzinfo=BEIJING)
 
@@ -43,47 +43,34 @@ def test_occupancy_mine_and_permission(tmp_path: Path) -> None:
         student = client.post("/api/auth/login", json={"account": "S2001", "password": "student-pass"}).json()["token"]
         headers = {"Authorization": f"Bearer {teacher}"}
 
+        day = (datetime.now(BEIJING) + timedelta(days=1)).date().isoformat()
+        created = client.post(
+            "/api/reservations",
+            json=_book("7091", f"{day}T14:00+08:00", f"{day}T16:00+08:00", "班会"),
+            headers=headers,
+        )
+        assert created.status_code == 201
         occupied = client.get(
             "/api/reservations",
-            params={"room": "7091", "from": "2026-12-03T08:00+08:00", "to": "2026-12-03T22:00+08:00"},
+            params={"room": "7091", "from": f"{day}T08:00+08:00", "to": f"{day}T22:00+08:00"},
             headers=headers,
         )
         assert occupied.status_code == 200
-        assert occupied.json() == [
-            {
-                "id": "r2",
-                "room": "7091",
-                "start": "2026-12-03T08:30+08:00",
-                "end": "2026-12-03T10:30+08:00",
-                "booker_name": "王同学",
-                "qq": "10086003",
-                "reason": "考研答疑",
-            },
-            {
-                "id": "r1",
-                "room": "7091",
-                "start": "2026-12-03T14:00+08:00",
-                "end": "2026-12-03T16:00+08:00",
-                "booker_name": "张老师",
-                "qq": "10086001",
-                "reason": "计科 2 班班会",
-            },
-            {
-                "id": "r3",
-                "room": "7091",
-                "start": "2026-12-03T18:00+08:00",
-                "end": "2026-12-03T19:30+08:00",
-                "booker_name": "张老师",
-                "qq": "10086001",
-                "reason": "年级组会",
-            },
-        ]
+        visible = next(item for item in occupied.json() if item["id"] == created.json()["id"])
+        assert visible["booker_name"] == "张老师"
+        assert visible["reason"] == "班会"
+        assert "door_password" not in visible
 
         mine = client.get("/api/reservations/mine", headers=headers)
         assert mine.status_code == 200
-        saved = next(item for item in mine.json() if item["id"] == "r1")
+        saved = next(item for item in mine.json() if item["id"] == created.json()["id"])
         assert saved["status"] == "未签到"
+        assert saved["door_password"] == "70911234#"
         assert "qq" not in mine.json()[0]
+
+        student_mine = client.get("/api/reservations/mine", headers={"Authorization": f"Bearer {student}"})
+        assert student_mine.status_code == 200
+        assert any(item["room"] == "7060" and item["reason"] == "答疑" for item in student_mine.json())
 
         no_right = client.post("/api/reservations", json=_book("7060", "2026-12-10T10:00+08:00", "2026-12-10T11:00+08:00"), headers={"Authorization": f"Bearer {student}"})
         assert no_right.status_code == 400
@@ -100,12 +87,16 @@ def test_overlap_adjacent_and_illegal_time(tmp_path: Path) -> None:
     path = _ready(tmp_path)
     connection = connect(path)
 
+    holding = create_reservation(connection, "T1001", _book("7091", "2026-12-03T14:00+08:00", "2026-12-03T16:00+08:00"), NOW)
+    assert holding[0] == 201
+    before = connection.execute("SELECT COUNT(*) AS n FROM reservations").fetchone()["n"]
+
     adjacent = create_reservation(connection, "T1001", _book("7091", "2026-12-03T16:00+08:00", "2026-12-03T17:00+08:00"), NOW)
     assert adjacent[0] == 201
 
     overlap = create_reservation(connection, "S2002", _book("7091", "2026-12-03T15:00+08:00", "2026-12-03T16:30+08:00", "面试"), NOW)
     assert overlap == (400, {"message": "该时段已被占用"})
-    assert connection.execute("SELECT COUNT(*) AS n FROM reservations").fetchone()["n"] == len(RESERVATIONS) + 1
+    assert connection.execute("SELECT COUNT(*) AS n FROM reservations").fetchone()["n"] == before + 1
 
     past = create_reservation(connection, "T1001", _book("7060", "2026-12-03T08:00+08:00", "2026-12-03T09:00+08:00"), NOW)
     assert past[1] == {"message": "时间不合法"}

@@ -105,7 +105,7 @@
     margin-top: 16px;
   }
 </style>
-<link rel="stylesheet" href="src/console.css" />
+<link rel="stylesheet" href="src/console.css?v=release-card" />
 </head>
 <body>
 <noscript><p>请启用 JavaScript，以使用预约查看、强制释放和空间管理功能。</p></noscript>
@@ -115,7 +115,94 @@
 <script>
 const demo = window.AdminDemo;
 const consoleModel = window.AdminConsole;
-let state = consoleModel.initialState(demo.createState(), { getItem: key => window.localStorage.getItem(key) });
+const API = "http://127.0.0.1:8000";
+let token = "";
+let state = demo.createState();
+state.date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+state.rows = {};
+state.appeals = [];
+state.accounts = [];
+state.rooms = consoleModel.seedRooms();
+state.termCount = 0;
+
+function api(path, method, data) {
+  return fetch(API + path, {
+    method: method || "GET",
+    headers: Object.assign({ "Content-Type": "application/json" }, token ? { Authorization: "Bearer " + token } : {}),
+    body: method && method !== "GET" ? JSON.stringify(data || {}) : undefined
+  }).then(function (response) {
+    return response.json().then(function (body) { return { status: response.status, body: body }; });
+  });
+}
+
+function mapRows(list) {
+  return (list || []).map(function (item) {
+    return {
+      id: item.id,
+      room: item.room,
+      time: item.start.slice(11, 16) + "–" + item.end.slice(11, 16),
+      end: item.end,
+      booker: item.booker_name,
+      status: item.status,
+      violation: item.violation === true,
+      release: item.release_reason ? { reason: item.release_reason, operator: item.release_by, at: item.release_at } : null
+    };
+  });
+}
+
+function reload() {
+  if (!token) return Promise.resolve();
+  const notice = state.notice;
+  return Promise.all([
+    api("/api/admin/reservations?date=" + encodeURIComponent(state.date)),
+    api("/api/admin/accounts"),
+    api("/api/admin/feedback"),
+    api("/api/admin/rooms")
+  ]).then(function (results) {
+    if (results.some(function (item) { return item.status === 401; })) {
+      token = "";
+      state = Object.assign({}, state, { authed: false, error: "登录失败" });
+      draw();
+      return;
+    }
+    const rows = {};
+    rows[state.date] = mapRows(results[0].body);
+    const accounts = (results[1].body || []).map(function (item) {
+      return { id: item.account, name: item.name, role: item.role_label, canBook: item.can_book === true, disabled: item.disabled === true, reset: item.reset === true, violations: item.violations, blacklist: item.blacklist };
+    });
+    state = Object.assign({}, state, {
+      rows: rows,
+      accounts: accounts,
+      appeals: results[2].body || [],
+      rooms: (results[3].body || []).map(function (room) {
+        return { id: room.name, name: room.name, room_type: room.room_type, capacity: room.capacity, capacity_label: room.capacity_label, bookable: room.bookable === true, cover: room.cover || ("images/rooms/" + room.name + ".jpg"), password: room.password || "" };
+      }),
+      termCount: accounts.reduce(function (sum, item) { return sum + Number(item.violations || 0); }, 0),
+      notice: notice,
+      error: ""
+    });
+    draw();
+  }).catch(function () {
+    state = Object.assign({}, state, { error: "登录失败" });
+    draw();
+  });
+}
+
+window.saveRoomRemote = function (id, values) {
+  return api("/api/admin/rooms", "POST", {
+    original_name: id || "",
+    name: values.name,
+    room_type: values.room_type,
+    capacity: values.capacity,
+    capacity_label: values.capacity_label,
+    bookable: values.bookable === true,
+    password: values.password || "",
+    cover: values.cover || ""
+  }).then(function (result) {
+    if (result.status !== 200) return { error: (result.body && result.body.message) || "保存失败" };
+    return reload().then(function () { return { error: "" }; });
+  });
+};
 let roomDraft = null;
 const app = document.getElementById("app");
 
@@ -136,7 +223,8 @@ function appeals() {
     const actions = item.status === "待处理"
       ? '<div class="actions"><button type="button" class="line-btn" data-pass="' + item.id + '">已通过</button><button type="button" class="line-btn" data-reject="' + item.id + '">已驳回</button></div>'
       : "";
-    return '<div class="appeal"><div class="appeal-main"><div>' + escapeText(item.title) + '</div><div class="mark">' + escapeText(item.content) + '</div></div><div class="appeal-side"><span class="mark">' + escapeText(item.status) + "</span>" + actions + "</div></div>";
+    const extra = (item.name ? escapeText(item.name) + " · " : "") + escapeText(item.content) + (item.phone ? " · " + escapeText(item.phone) : "") + (item.image_count ? " · " + item.image_count + "张图片" : "");
+    return '<div class="appeal"><div class="appeal-main"><div>' + escapeText(item.title) + '</div><div class="mark">' + extra + '</div></div><div class="appeal-side"><span class="mark">' + escapeText(item.status) + "</span>" + actions + "</div></div>";
   }).join("");
   return '<h2 class="section-title">申诉审核与处理</h2>' + lines;
 }
@@ -155,7 +243,9 @@ function accounts() {
     } else if (item.role === "学生") {
       assign = '<button type="button" class="line-btn" data-promote="' + item.id + '">指定为学生管理员</button>';
     }
-    return '<div class="person"><div class="person-main"><div>' + escapeText(item.name) + '</div><div class="mark">' + escapeText(item.id) + " · " + escapeText(item.role) + " · " + right + " · " + status + resetMark + '</div></div><div class="actions">' + power + '<button type="button" class="line-btn" data-reset="' + item.id + '">重置密码</button>' + assign + "</div></div>";
+    const count = typeof item.violations === "number" ? " · 违约 " + item.violations : "";
+    const stop = item.blacklist && item.blacklist !== "未停约" ? " · " + escapeText(item.blacklist) : "";
+    return '<div class="person"><div class="person-main"><div>' + escapeText(item.name) + '</div><div class="mark">' + escapeText(item.id) + " · " + escapeText(item.role) + " · " + right + " · " + status + count + stop + resetMark + '</div></div><div class="actions">' + power + '<button type="button" class="line-btn" data-reset="' + item.id + '">重置密码</button>' + assign + "</div></div>";
   }).join("");
   const cleared = state.notice ? '<span class="notice">' + escapeText(state.notice) + "</span>" : "";
   return '<h2 class="section-title">用户权限管理</h2>' + rows + '<div class="term"><div>当前累计 ' + state.termCount + " " + cleared + '</div><button class="secondary" id="clear" type="button">本学期次数清零</button></div>';
@@ -171,8 +261,21 @@ function bind() {
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       const data = new FormData(form);
-      state = Object.assign({}, demo.login(state, data.get("account"), data.get("password")), { operator: String(data.get("account") || "").trim() });
-      draw();
+      const account = String(data.get("account") || "").trim();
+      const password = String(data.get("password") || "");
+      api("/api/admin/login", "POST", { account: account, password: password }).then(function (result) {
+        if (result.status !== 200) {
+          state = Object.assign({}, state, { error: "登录失败" });
+          draw();
+          return;
+        }
+        token = result.body.token;
+        state = Object.assign({}, state, { authed: true, operator: result.body.account, error: "", page: "reservations" });
+        reload();
+      }).catch(function () {
+        state = Object.assign({}, state, { error: "登录失败" });
+        draw();
+      });
     });
   }
   app.querySelectorAll("[data-page]").forEach(function (button) {
@@ -185,7 +288,7 @@ function bind() {
   if (date) {
     date.addEventListener("change", function () {
       state = demo.selectDate(state, date.value);
-      draw();
+      reload();
     });
   }
   app.querySelectorAll("[data-id]").forEach(function (row) {
@@ -209,59 +312,78 @@ function bind() {
   const release = document.getElementById("release");
   if (release) {
     release.addEventListener("click", function () {
-      const next = consoleModel.release(state);
-      if (next.error) state = next;
-      else if (!saveOwnedState(next)) state = Object.assign({}, state, { error: "保存失败，请检查浏览器存储空间后重试" });
-      draw();
+      api("/api/admin/release", "POST", { id: state.selectedId, reason: state.releaseReason, violation: state.markViolation === true }).then(function (result) {
+        if (result.status !== 200) {
+          state = Object.assign({}, state, { error: (result.body && result.body.message) || "请填写原因" });
+          draw();
+          return;
+        }
+        state = Object.assign({}, state, { selectedId: "", releaseReason: "", markViolation: false, error: "" });
+        reload();
+      });
     });
+  }
+  const releaseDialog = document.getElementById("release-dialog");
+  if (releaseDialog) {
+    const closeRelease = function () {
+      state = Object.assign({}, state, { selectedId: "", releaseReason: "", markViolation: false, error: "" });
+      draw();
+    };
+    document.getElementById("cancel-release").addEventListener("click", closeRelease);
+    releaseDialog.addEventListener("cancel", function (event) {
+      event.preventDefault();
+      closeRelease();
+    });
+    releaseDialog.addEventListener("click", function (event) {
+      if (event.target === releaseDialog) closeRelease();
+    });
+    releaseDialog.showModal();
   }
   app.querySelectorAll("[data-pass]").forEach(function (button) {
     button.addEventListener("click", function () {
-      state = demo.decideAppeal(state, button.dataset.pass, "已通过");
-      draw();
+      api("/api/admin/feedback", "POST", { id: button.dataset.pass, status: "已通过" }).then(function () { reload(); });
     });
   });
   app.querySelectorAll("[data-reject]").forEach(function (button) {
     button.addEventListener("click", function () {
-      state = demo.decideAppeal(state, button.dataset.reject, "已驳回");
-      draw();
+      api("/api/admin/feedback", "POST", { id: button.dataset.reject, status: "已驳回" }).then(function () { reload(); });
     });
   });
   app.querySelectorAll("[data-disable]").forEach(function (button) {
     button.addEventListener("click", function () {
-      state = demo.disableAccount(state, button.dataset.disable);
-      draw();
+      api("/api/admin/accounts/disable", "POST", { account: button.dataset.disable }).then(function () { reload(); });
     });
   });
   app.querySelectorAll("[data-restore]").forEach(function (button) {
     button.addEventListener("click", function () {
-      state = demo.restoreAccount(state, button.dataset.restore);
-      draw();
+      api("/api/admin/accounts/restore", "POST", { account: button.dataset.restore }).then(function () { reload(); });
     });
   });
   app.querySelectorAll("[data-reset]").forEach(function (button) {
     button.addEventListener("click", function () {
-      state = demo.resetPassword(state, button.dataset.reset);
-      draw();
+      api("/api/admin/accounts/reset-password", "POST", { account: button.dataset.reset }).then(function (result) {
+        state = Object.assign({}, state, { notice: result.body && result.body.password ? "已重置为 " + result.body.password : "已重置" });
+        reload();
+      });
     });
   });
   app.querySelectorAll("[data-promote]").forEach(function (button) {
     button.addEventListener("click", function () {
-      state = demo.promote(state, button.dataset.promote);
-      draw();
+      api("/api/admin/accounts/promote", "POST", { account: button.dataset.promote }).then(function () { reload(); });
     });
   });
   app.querySelectorAll("[data-unpromote]").forEach(function (button) {
     button.addEventListener("click", function () {
-      state = demo.cancelPromote(state, button.dataset.unpromote);
-      draw();
+      api("/api/admin/accounts/demote", "POST", { account: button.dataset.unpromote }).then(function () { reload(); });
     });
   });
   const clear = document.getElementById("clear");
   if (clear) {
     clear.addEventListener("click", function () {
-      state = demo.clearTerm(state);
-      draw();
+      api("/api/admin/term-reset", "POST", {}).then(function () {
+        state = Object.assign({}, state, { notice: "已清零" });
+        reload();
+      });
     });
   }
   const addRoom = document.getElementById('new-room');
@@ -270,7 +392,7 @@ function bind() {
 }
 
 </script>
-<script src="src/console-views.js"></script>
+<script src="src/console-views.js?v=release-card2"></script>
 <script>draw();</script>
 </body>
 </html>

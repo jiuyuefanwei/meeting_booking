@@ -1,0 +1,24 @@
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48px;
+  padding-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  background: #ffffff;
+  border-top: 1px solid #e6e6e6;
+}
+
+.item {
+  flex: 1;
+  text-align: center;
+  line-height: 48px;
+  font-size: 14px;
+  color: #8a8a8a;
+}
+
+.item.on {
+  color: #005767;
+  font-weight: 600;
+}

@@ -18,7 +18,10 @@ CREATE TABLE IF NOT EXISTS accounts (
     disabled INTEGER NOT NULL DEFAULT 0 CHECK (disabled IN (0, 1)),
     password_hash TEXT NOT NULL,
     password_salt TEXT NOT NULL,
-    wechat_id TEXT
+    wechat_id TEXT,
+    violation_count INTEGER NOT NULL DEFAULT 0,
+    blacklist_until TEXT,
+    password_reset INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS rooms (
@@ -28,13 +31,15 @@ CREATE TABLE IF NOT EXISTS rooms (
     capacity_label TEXT NOT NULL,
     bookable INTEGER NOT NULL CHECK (bookable IN (0, 1)),
     qr_code TEXT NOT NULL,
-    door_password TEXT
+    door_password TEXT,
+    cover TEXT
 );
 
 CREATE TABLE IF NOT EXISTS reservations (
     id TEXT PRIMARY KEY,
     account TEXT NOT NULL REFERENCES accounts(account),
     booker_name TEXT NOT NULL,
+    booker_account TEXT,
     qq TEXT NOT NULL,
     room TEXT NOT NULL REFERENCES rooms(name),
     reason TEXT NOT NULL,
@@ -42,7 +47,38 @@ CREATE TABLE IF NOT EXISTS reservations (
     end_at TEXT NOT NULL,
     status TEXT NOT NULL CHECK (
         status IN ('未签到', '使用中', '已取消', '已释放', '已结束')
-    )
+    ),
+    release_reason TEXT,
+    release_by TEXT,
+    release_at TEXT,
+    violation_marked INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS feedback (
+    id TEXT PRIMARY KEY,
+    account TEXT NOT NULL,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    phone TEXT NOT NULL DEFAULT '',
+    image_count INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL CHECK (status IN ('待处理', '已通过', '已驳回')),
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS admins (
+    account TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    password_salt TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS admin_sessions (
+    token TEXT PRIMARY KEY,
+    account TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS demo_flags (
+    key TEXT PRIMARY KEY
 );
 
 CREATE INDEX IF NOT EXISTS idx_reservations_room_time
@@ -60,7 +96,22 @@ def connect(path: str) -> sqlite3.Connection:
 def init_db(connection: sqlite3.Connection) -> None:
     connection.execute("PRAGMA foreign_keys = ON")
     connection.executescript(SCHEMA)
+    _ensure_column(connection, "accounts", "violation_count", "INTEGER NOT NULL DEFAULT 0")
+    _ensure_column(connection, "accounts", "blacklist_until", "TEXT")
+    _ensure_column(connection, "accounts", "password_reset", "INTEGER NOT NULL DEFAULT 0")
+    _ensure_column(connection, "rooms", "cover", "TEXT")
+    _ensure_column(connection, "reservations", "booker_account", "TEXT")
+    _ensure_column(connection, "reservations", "release_reason", "TEXT")
+    _ensure_column(connection, "reservations", "release_by", "TEXT")
+    _ensure_column(connection, "reservations", "release_at", "TEXT")
+    _ensure_column(connection, "reservations", "violation_marked", "INTEGER NOT NULL DEFAULT 0")
     connection.commit()
+
+
+def _ensure_column(connection: sqlite3.Connection, table: str, column: str, definition: str) -> None:
+    present = {str(row[1]) for row in connection.execute(f"PRAGMA table_info({table})")}
+    if column not in present:
+        connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
 def hash_password(password: str, salt: Optional[bytes] = None) -> tuple[str, str]:

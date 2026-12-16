@@ -8,7 +8,7 @@ const HOURS = [8, 10, 14, 16, 18, 20].map(function (hour) {
   };
 });
 const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
-const TYPES = ["全部", "作业教室", "面试厅"];
+const TYPES = ["全部", "会议室", "面试厅"];
 const BANDS = [
   { id: "", label: "不限" },
   { id: "10", label: "10人以内" },
@@ -33,7 +33,7 @@ const ROOMS = [
   { name: "7081", timelineLabel: "10人以内", filterLabel: "10人以内", roomType: "待确认", capacity: 10, bookable: true },
   { name: "7091", timelineLabel: "10人以内", filterLabel: "10人以内", roomType: "待确认", capacity: 10, bookable: true },
   { name: "7119", timelineLabel: "70人以内", filterLabel: "70人以内", roomType: "待确认", capacity: 70, bookable: true },
-  { name: "7052", timelineLabel: "40人以内", filterLabel: "作业教室 · 40人以内", roomType: "作业教室", capacity: 40, bookable: true },
+  { name: "7052", timelineLabel: "40人以内", filterLabel: "会议室 · 40人以内", roomType: "会议室", capacity: 40, bookable: true },
   { name: "7117", timelineLabel: "面试厅", filterLabel: "面试厅", roomType: "面试厅", capacity: null, bookable: false }
 ];
 
@@ -193,10 +193,15 @@ function personTag(person) {
   return "";
 }
 
-function rosterBy(account) {
-  for (let i = 0; i < ROSTER.length; i += 1) {
-    if (ROSTER[i].account === account) {
-      return ROSTER[i];
+function rosterOf(state) {
+  return state && state.roster && state.roster.length ? state.roster : ROSTER;
+}
+
+function rosterBy(state, account) {
+  const roster = rosterOf(state);
+  for (let i = 0; i < roster.length; i += 1) {
+    if (roster[i].account === account) {
+      return roster[i];
     }
   }
   return null;
@@ -204,7 +209,7 @@ function rosterBy(account) {
 
 function selfOf(state) {
   const user = cardUser(state);
-  const found = rosterBy(user.account);
+  const found = rosterBy(state, user.account);
   if (found) {
     return {
       account: found.account,
@@ -226,7 +231,7 @@ function selfOf(state) {
 function borrowersOf(state) {
   const query = String(state.borrowerQuery || "").trim().toLowerCase();
   const pick = state.borrowerPick || (state.card && state.card.bookerAccount) || "";
-  return ROSTER.filter(function (person) {
+  return rosterOf(state).filter(function (person) {
     if (!query) {
       return true;
     }
@@ -675,7 +680,7 @@ function setBorrowerQuery(state, query) {
 }
 
 function pickBorrower(state, account) {
-  const person = rosterBy(account);
+  const person = rosterBy(state, account);
   if (!person || personTag(person)) {
     return state;
   }
@@ -683,7 +688,7 @@ function pickBorrower(state, account) {
 }
 
 function confirmBorrower(state) {
-  const person = rosterBy(state.borrowerPick);
+  const person = rosterBy(state, state.borrowerPick);
   if (!state.card || !person || personTag(person)) {
     return decorate(Object.assign({}, state, { sheet: "", borrowerQuery: "" }));
   }
@@ -737,6 +742,19 @@ function showError(state, message) {
   return reject(state, message);
 }
 
+function setRoster(state, people) {
+  const roster = (people || []).map(function (person) {
+    return {
+      account: person.account,
+      name: person.name,
+      qq: person.qq || "",
+      opened: true,
+      blacklist: person.blacklist === true
+    };
+  });
+  return decorate(Object.assign({}, state, { roster: roster }));
+}
+
 function setUser(state, user) {
   return decorate(Object.assign({}, state, { user: user }));
 }
@@ -773,6 +791,7 @@ function prepareSubmit(state, nowIso) {
   return {
     body: {
       room: card.room,
+      booker_account: card.bookerAccount || "",
       booker_name: bookerName,
       qq: qq,
       reason: reason,
@@ -863,6 +882,7 @@ module.exports = {
   submitCard: submitCard,
   showError: showError,
   setUser: setUser,
+  setRoster: setRoster,
   applyRemote: applyRemote,
   prepareSubmit: prepareSubmit
 };

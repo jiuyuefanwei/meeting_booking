@@ -73,7 +73,7 @@ test("time filter keeps only rooms free in that range", function () {
   assert.deepEqual(medium.timeline.map(function (room) {
     return room.name;
   }), ["7052"]);
-  const byType = model.setFilter(page, { roomType: "作业教室" });
+  const byType = model.setFilter(page, { roomType: "会议室" });
   assert.deepEqual(byType.timeline.map(function (room) {
     return room.name;
   }), ["7052"]);
@@ -154,7 +154,7 @@ test("time wheel keeps an invalid pair out of the filter and headcount can be cl
   assert.equal(moved.card.start, "14:00");
   assert.equal(moved.filterEnd, "16:00");
   assert.equal(moved.sheet, "");
-  const picked = model.setFilter(state(), { band: "10", roomType: "作业教室" });
+  const picked = model.setFilter(state(), { band: "10", roomType: "会议室" });
   assert.equal(model.setFilter(picked, { band: "" }).headcountText, "人数");
   assert.equal(model.setFilter(picked, { roomType: "全部" }).typeText, "类型");
 });

@@ -11,8 +11,19 @@ function sessionFrom(body) {
     name: body.name,
     role: body.role,
     is_student_admin: body.is_student_admin === true,
-    qq: QQ[body.account] || ""
+    qq: typeof body.qq === "string" ? body.qq : (QQ[body.account] || "")
   };
+}
+
+function canBook(session) {
+  if (!session) {
+    return false;
+  }
+  return session.role === "teacher" || session.is_student_admin === true;
+}
+
+function homePath(session) {
+  return canBook(session) ? "/pages/rooms/rooms" : "/pages/reservations/reservations";
 }
 
 function applySession(globalData, session) {
@@ -57,6 +68,8 @@ function login(request, account, password) {
 
 module.exports = {
   sessionFrom: sessionFrom,
+  canBook: canBook,
+  homePath: homePath,
   applySession: applySession,
   requireLogin: requireLogin,
   clearSession: clearSession,

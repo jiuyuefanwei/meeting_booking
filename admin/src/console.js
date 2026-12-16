@@ -2,12 +2,12 @@
 (function (root) {
   "use strict";
   const STORAGE_KEY = "meeting-booking:admin-console:v1";
-  const TYPES = ["待确认", "作业教室", "面试厅"];
+  const TYPES = ["待确认", "会议室", "面试厅"];
   function dateInBeijing(now) {
     return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(now || new Date());
   }
   function seedRooms() {
-    return [["7060", "待确认", 8], ["7081", "待确认", 10], ["7091", "待确认", 10], ["7119", "待确认", 70], ["7052", "作业教室", 40], ["7117", "面试厅", null]].map(function (item) {
+    return [["7060", "待确认", 8], ["7081", "待确认", 10], ["7091", "待确认", 10], ["7119", "待确认", 70], ["7052", "会议室", 40], ["7117", "面试厅", null]].map(function (item) {
       return { id: item[0], name: item[0], room_type: item[1], capacity: item[2], capacity_label: item[2] === null ? "面试厅" : item[2] + "人以内", bookable: item[0] !== "7117", cover: "images/rooms/" + item[0] + ".jpg", password: "" };
     });
   }
